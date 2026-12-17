@@ -103,7 +103,9 @@ jobs:
             .cache/pdf
           key: ${{ steps.pack-booklets.outputs.packed == 'true' && steps.caches.outputs.booklets || format('booklets-{0}-partial-{1}-{2}', runner.os, github.run_id, github.run_attempt) }}
           restore-keys: booklets-${{ runner.os }}-
-      # Pack in pieces, with retries. Without the mirror every picture/PDF comes from its pinned
+      # Pack in pieces, with retries. A picture pin that fails falls back to its scan pin and a card whose pins all fail
+      # shows as text instead of killing the pack (scripts/build/pack-scans.ts), so one dead source cannot stop the IPA.
+      # Without the mirror every picture/PDF comes from its pinned
       # source (FFG, Google Drive, ...); one dropped download or quota page must not kill the build.
       # A failed pack keeps what it finished in the workspace, so each retry fetches only the rest.
       - name: Pack catalog
@@ -121,12 +123,12 @@ jobs:
       - id: pack-scans
         name: Pack card pictures (retried)
         run: |
-          for attempt in 1 2 3 4; do
+          for attempt in 1 2; do
             if pnpm assets scans; then exit 0; fi
             echo "::warning::scans pack attempt $attempt failed; retrying (finished pictures are kept)"
             sleep 30
           done
-          echo "::error::card pictures could not be packed after 4 attempts; see the GET line above for the failing source"
+          echo "::error::card pictures could not be packed after 2 attempts; see the GET lines above for the failing sources"
           exit 1
       # Sounds/music have no online source without the mirror; they pack as empty with a warning.
       - name: Pack sounds and music (empty without the mirror)

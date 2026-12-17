@@ -101,6 +101,9 @@ export async function packScans(options: PackScansOptions, log: Log): Promise<Pa
   const stamp: Stamp = { version: PACK_VERSION, entries: {} };
   const packed: PackedScan[] = [];
   const missing: string[] = [];
+  // Pictures whose every pin failed to load (a source answering a quota page to a CI runner, say): the card shows as
+  // text in this build and a rerun retries it, instead of one dead source killing the whole pack (Korean fork build).
+  const failed: string[] = [];
   // Where each loaded pin came from, and the time the workers spent loading and on the image work, summed over them
   // (PACK_CONCURRENCY at once), for the summary line a release log keeps.
   const from: Record<LoadedFrom, number> = { cache: 0, mirror: 0, source: 0, render: 0 };
@@ -132,7 +135,8 @@ export async function packScans(options: PackScansOptions, log: Log): Promise<Pa
       // Packed before from the same pin (and with its scene when one is wanted): kept as it is, with nothing loaded.
       const earlier = before.entries[key];
       const first = picture ?? scan;
-      if (first && earlier?.pin === stampPin(first.sha256, card.code) && earlier.scans.length === (wantsScene ? 2 : 1) && earlier.scans.every((entry) => existsSync(path.join(options.scansDir, entry.filename)))) {
+      // Either pin counts as packed: a card packed from its scan after the picture source failed is kept, not refetched.
+      if (first && (earlier?.pin === stampPin(first.sha256, card.code) || (scan !== undefined && earlier?.pin === stampPin(scan.sha256, card.code))) && earlier.scans.length >= 1 && earlier.scans.every((entry) => existsSync(path.join(options.scansDir, entry.filename)))) {
         stamp.entries[key] = earlier;
         packed.push(...earlier.scans);
         kept += 1;
@@ -142,12 +146,20 @@ export async function packScans(options: PackScansOptions, log: Log): Promise<Pa
       let body: Uint8Array | null = null;
       let used: Pin | null = null;
       const loading = performance.now();
-      for (const pin of [picture, scan]) {
-        if (!pin || body) continue;
-        const loaded = await loadPin(pin, context, log);
-        if (loaded) from[loaded.from] += 1;
-        body = loaded?.body ?? null;
-        if (body) used = pin;
+      const pins = [picture, scan].filter((pin): pin is Pin => pin !== undefined);
+      for (const [index, pin] of pins.entries()) {
+        if (body) break;
+        try {
+          // With a fallback pin still to try, one attempt is enough: retrying a quota page four times per card
+          // (fetchAtPin's waits) would take over an hour before the scan fallback is ever reached.
+          const loaded = await loadPin(pin, context, log, index + 1 < pins.length ? [] : undefined);
+          if (loaded) from[loaded.from] += 1;
+          body = loaded?.body ?? null;
+          if (body) used = pin;
+        } catch (error) {
+          failed.push(`${key} ${pin.path}: ${error instanceof Error ? error.message : String(error)}`);
+          log.warn(`${key}: ${pin.path} could not be loaded (${error instanceof Error ? error.message : String(error)}); ${index + 1 < pins.length ? "trying the scan" : "the card shows as text in this build"}`);
+        }
       }
       spent.load += performance.now() - loading;
       if (!body || !used) {
@@ -156,13 +168,26 @@ export async function packScans(options: PackScansOptions, log: Log): Promise<Pa
         continue;
       }
       const working = performance.now();
-      const shown = await shrink(body, card.type_code, key.endsWith(".B") ? "B" : "A", card.code, fromDrive(used));
+      let shown: Uint8Array;
+      try {
+        shown = await shrink(body, card.type_code, key.endsWith(".B") ? "B" : "A", card.code, fromDrive(used));
+      } catch (error) {
+        failed.push(`${key} image: ${error instanceof Error ? error.message : String(error)}`);
+        log.warn(`${key}: picture could not be processed (${error instanceof Error ? error.message : String(error)}); the card shows as text in this build`);
+        tick(`${key} has no picture`);
+        continue;
+      }
       total += shown.byteLength;
       const scans = [writeScan(key, shown, options.scansDir)];
       if (wantsScene) {
-        const scene = await (options.scene ?? sceneOf)(body, card.type_code, card.code);
-        total += scene.byteLength;
-        scans.push(writeScan(`${key}.scene`, scene, options.scansDir));
+        try {
+          const scene = await (options.scene ?? sceneOf)(body, card.type_code, card.code);
+          total += scene.byteLength;
+          scans.push(writeScan(`${key}.scene`, scene, options.scansDir));
+        } catch (error) {
+          failed.push(`${key}.scene image: ${error instanceof Error ? error.message : String(error)}`);
+          log.warn(`${key}: scene could not be processed (${error instanceof Error ? error.message : String(error)}); the card picture is bundled without it`);
+        }
       }
       spent.images += performance.now() - working;
       stamp.entries[key] = { pin: stampPin(used.sha256, card.code), scans };
@@ -187,6 +212,10 @@ export async function packScans(options: PackScansOptions, log: Log): Promise<Pa
   }
   if (notes.rehashed.length > 0) log.info(`${notes.rehashed.length} PDF pages rendered with a different poppler version than their pins; the fresh renders are bundled`);
   // No source has a picture of these (docs/brief.md, Card images); --verbose names them.
+  if (failed.length > 0) {
+    log.warn(`${failed.length} picture pin${failed.length === 1 ? "" : "s"} could not be loaded; those cards show as text in this build and a rerun retries them (first: ${failed.slice(0, 5).join("; ")})`);
+    if (packed.length === 0) throw new Error(`no card picture could be packed (${failed[0] ?? "no pin loaded"})`);
+  }
   if (missing.length > 0) {
     log.info(`${missing.length} card${missing.length === 1 ? "" : "s"} have no pinned picture or scan and show as text`);
     log.debug(missing.join(", "));
@@ -241,7 +270,7 @@ type LoadContext = PackScansOptions & { fetchScan: (url: string) => Promise<Uint
 // Where a loaded pin came from: the cache, the asset mirror, its URL, or a page rendered from its PDF.
 type LoadedFrom = "cache" | "mirror" | "source" | "render";
 
-async function loadPin(pin: Pin, context: LoadContext, log: Log): Promise<{ body: Uint8Array; from: LoadedFrom } | null> {
+async function loadPin(pin: Pin, context: LoadContext, log: Log, waits?: readonly number[]): Promise<{ body: Uint8Array; from: LoadedFrom } | null> {
   const cached = path.join(pin.cacheDir, path.basename(pin.path));
   if (existsSync(cached) && sha256(readFileSync(cached)) === pin.sha256) return { body: new Uint8Array(readFileSync(cached)), from: "cache" };
   const mirrored = await context.mirror?.(pin.sha256);
@@ -257,7 +286,7 @@ async function loadPin(pin: Pin, context: LoadContext, log: Log): Promise<{ body
     const pdfFile = path.join(context.pdfCacheDir, path.basename(pdfPin.path));
     if (!existsSync(pdfFile) || sha256(readFileSync(pdfFile)) !== pdfPin.sha256) {
       const mirroredPdf = await context.mirror?.(pdfPin.sha256);
-      const { body, hash } = mirroredPdf ? { body: mirroredPdf, hash: sha256(mirroredPdf) } : await fetchAtPin(pdfPin.url, pdfPin.sha256, context.fetchScan, log, context.retryWaitsMs);
+      const { body, hash } = mirroredPdf ? { body: mirroredPdf, hash: sha256(mirroredPdf) } : await fetchAtPin(pdfPin.url, pdfPin.sha256, context.fetchScan, log, waits ?? context.retryWaitsMs);
       if (hash !== pdfPin.sha256) throw new Error(`${pdfPin.url} has sha256 ${hash}, pinned ${pdfPin.sha256}. Run pnpm data sync pictures and check the change.`);
       mkdirSync(context.pdfCacheDir, { recursive: true });
       writeFileSync(pdfFile, body);
@@ -276,7 +305,7 @@ async function loadPin(pin: Pin, context: LoadContext, log: Log): Promise<{ body
     return { body, from: "render" };
   }
   log.debug(`${pin.path} not in the cache at its pin, fetching ${pin.url}`);
-  const { body, hash } = await fetchAtPin(pin.url, pin.sha256, context.fetchScan, log, context.retryWaitsMs);
+  const { body, hash } = await fetchAtPin(pin.url, pin.sha256, context.fetchScan, log, waits ?? context.retryWaitsMs);
   if (hash !== pin.sha256) throw new Error(`${pin.url} has sha256 ${hash}, pinned ${pin.sha256}. Run pnpm data sync scans pictures and check the change.`);
   mkdirSync(pin.cacheDir, { recursive: true });
   writeFileSync(cached, body);
