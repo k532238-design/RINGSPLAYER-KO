@@ -7,6 +7,7 @@
 // so it does not depend on a component being mounted), and holds a line made before the phone has said whether one is on.
 import { AccessibilityInfo, Platform } from "react-native";
 
+import { translateText } from "./i18n/index.ts";
 import { accessibility, subscribeAccessibility } from "./accessibility.ts";
 
 // The wait after a line when no event ends it: a base plus the time a default speaking rate takes for each character, capped.
@@ -106,6 +107,7 @@ function begin(): void {
 
 /** Announces `text` to a screen reader after the lines already queued. On the phone with no screen reader on it does nothing at all: no listener, no timer. */
 export function announce(text: string): void {
+  text = translateText(text);
   if (text === "") return;
   if (Platform.OS === "web") {
     AccessibilityInfo.announceForAccessibility(text);

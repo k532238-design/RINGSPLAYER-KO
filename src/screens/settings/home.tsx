@@ -12,10 +12,30 @@ import { statsDetail, useStatsLine } from "../stats/summary";
 import { SCREEN_PLATFORM } from "./platform";
 import type { AlwaysRow } from "../../play/chrome/settings-words";
 import { announce } from "../../ui/announce";
+import { Segmented } from "../../ui/segmented";
 import { tableSettings, type TableSettings } from "../../ui/table-settings";
 import { useUiScale } from "../../ui/ui-scale";
 
 type Change = Partial<TableSettings>;
+
+
+/** Language / 언어: Korean or English, applied at once and saved with the other settings (src/ui/i18n). */
+export function LanguageRow({ settings }: { settings: TableSettings }) {
+  const s = useUiScale();
+  return (
+    <View testID="app-settings-language" className="min-h-touch flex-row items-center justify-between" style={{ gap: 12 * s, paddingVertical: 6 * s }}>
+      <BodyText className="font-semibold">Language</BodyText>
+      <Segmented
+        options={["ko", "en"] as const}
+        value={settings.language}
+        words={{ ko: "한국어", en: "English" }}
+        testIDPrefix="app-settings-language"
+        accessibilityLabel="Language"
+        onChange={(language) => changeSettings({ language })}
+      />
+    </View>
+  );
+}
 
 /**
  * The categories as list rows, each with its current values under its name; Updates' line is `aboutLine` (the version, or the release
@@ -27,6 +47,7 @@ export function CategoryList({ settings, aboutLine, picked, onOpen }: { settings
   const statsLine = useStatsLine();
   return (
     <View testID="app-settings-categories">
+      <LanguageRow settings={settings} />
       {categoriesFor(SCREEN_PLATFORM).map((category) => (
         <ListRow
           key={category.id}
@@ -85,7 +106,8 @@ export function QuickSetups({ settings, onChange }: { settings: TableSettings; o
 export function SearchResults({ query, settings, always, onChange, onOpen }: { query: string; settings: TableSettings; always: readonly AlwaysRow[]; onChange: (change: Change) => void; onOpen: (id: CategoryId) => void }) {
   const s = useUiScale();
   const hits = searchSettings(query, SCREEN_PLATFORM);
-  if (hits.length === 0) {
+  const languageHit = /language|언어|한국어|korean|english/i.test(query.trim());
+  if (hits.length === 0 && !languageHit) {
     return (
       <BodyText testID="app-settings-no-match" tone="muted" className="mt-4">
         {`No setting matches “${query.trim()}”.`}
@@ -94,6 +116,7 @@ export function SearchResults({ query, settings, always, onChange, onOpen }: { q
   }
   return (
     <View testID="app-settings-results" style={{ gap: 8 * s, paddingTop: 8 * s }}>
+      {languageHit ? <LanguageRow settings={settings} /> : null}
       {hits.map((hit) =>
         hit.kind === "setting" ? (
           <View key={hit.id}>

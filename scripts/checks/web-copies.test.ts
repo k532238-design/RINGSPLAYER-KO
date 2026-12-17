@@ -58,10 +58,7 @@ const COPIES: readonly { phone: string; web: string; from?: string; to?: string;
     phone: "src/ui/text.tsx",
     web: "src/ui/web/text.canvaskit.tsx",
     from: "// Bold Text (the phone's",
-    edits: [
-      ["export function Text({ className, ...props }:", "export function Text({ className, children, ...props }:"],
-      ["  return <NativeText className={face} {...props} />;\n", "  return (\n    <NativeText className={face} {...props}>\n      {clickChildren(children)}\n    </NativeText>\n  );\n"],
-    ],
+    edits: [["{translateChildren(children, language)}", "{clickChildren(translateChildren(children, language))}"]],
   },
   {
     // The seat dials capped at Large, then grown by the fit factor (the header of top-bar.canvaskit.tsx).

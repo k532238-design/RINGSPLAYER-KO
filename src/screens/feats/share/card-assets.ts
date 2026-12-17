@@ -17,3 +17,11 @@ export const GROUND_FILES: Readonly<Record<`${Look}-${SizeName}`, number>> = {
   "dark-post": require("../../../../assets/images/share/dark-post.jpg") as number,
   "dark-story": require("../../../../assets/images/share/dark-story.jpg") as number,
 };
+
+/** Korean share cards: Pretendard for every role (Skia has no font fallback for Hangul). */
+export const KOREAN_FONT_FILES: Readonly<Record<FontRole, number>> = {
+  display: require("../../../../assets/fonts/Pretendard-Bold.ttf") as number,
+  body: require("../../../../assets/fonts/Pretendard-Regular.ttf") as number,
+  bodySemi: require("../../../../assets/fonts/Pretendard-SemiBold.ttf") as number,
+  bodyBold: require("../../../../assets/fonts/Pretendard-Bold.ttf") as number,
+};

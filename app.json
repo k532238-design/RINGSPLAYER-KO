@@ -29,8 +29,17 @@
         {
           "action": "VIEW",
           "autoVerify": true,
-          "data": [{ "scheme": "https", "host": "ringsplayer.app", "pathPrefix": "/online/" }],
-          "category": ["BROWSABLE", "DEFAULT"]
+          "data": [
+            {
+              "scheme": "https",
+              "host": "ringsplayer.app",
+              "pathPrefix": "/online/"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
         }
       ],
       "blockedPermissions": [
@@ -78,7 +87,10 @@
               "./assets/fonts/BarlowSemiCondensed-Regular.ttf",
               "./assets/fonts/BarlowSemiCondensed-SemiBold.ttf",
               "./assets/fonts/BarlowSemiCondensed-Bold.ttf",
-              "./assets/fonts/BarlowSemiCondensed-Italic.ttf"
+              "./assets/fonts/BarlowSemiCondensed-Italic.ttf",
+              "./assets/fonts/Pretendard-Regular.ttf",
+              "./assets/fonts/Pretendard-SemiBold.ttf",
+              "./assets/fonts/Pretendard-Bold.ttf"
             ]
           },
           "android": {
@@ -87,10 +99,40 @@
               {
                 "fontFamily": "Barlow Semi Condensed",
                 "fontDefinitions": [
-                  { "path": "./assets/fonts/BarlowSemiCondensed-Regular.ttf", "weight": 400 },
-                  { "path": "./assets/fonts/BarlowSemiCondensed-SemiBold.ttf", "weight": 600 },
-                  { "path": "./assets/fonts/BarlowSemiCondensed-Bold.ttf", "weight": 700 },
-                  { "path": "./assets/fonts/BarlowSemiCondensed-Italic.ttf", "weight": 400, "style": "italic" }
+                  {
+                    "path": "./assets/fonts/BarlowSemiCondensed-Regular.ttf",
+                    "weight": 400
+                  },
+                  {
+                    "path": "./assets/fonts/BarlowSemiCondensed-SemiBold.ttf",
+                    "weight": 600
+                  },
+                  {
+                    "path": "./assets/fonts/BarlowSemiCondensed-Bold.ttf",
+                    "weight": 700
+                  },
+                  {
+                    "path": "./assets/fonts/BarlowSemiCondensed-Italic.ttf",
+                    "weight": 400,
+                    "style": "italic"
+                  }
+                ]
+              },
+              {
+                "fontFamily": "Pretendard",
+                "fontDefinitions": [
+                  {
+                    "path": "./assets/fonts/Pretendard-Regular.ttf",
+                    "weight": 400
+                  },
+                  {
+                    "path": "./assets/fonts/Pretendard-SemiBold.ttf",
+                    "weight": 600
+                  },
+                  {
+                    "path": "./assets/fonts/Pretendard-Bold.ttf",
+                    "weight": 700
+                  }
                 ]
               }
             ]
@@ -99,7 +141,14 @@
       ],
       "expo-sqlite",
       "expo-image",
-      ["expo-audio", { "microphonePermission": false, "recordAudioAndroid": false, "enableBackgroundPlayback": false }],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
       "./plugins/with-script-sandboxing-off.js"
     ],
     "experiments": {

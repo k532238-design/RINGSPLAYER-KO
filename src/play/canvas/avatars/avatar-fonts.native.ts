@@ -5,10 +5,12 @@ import { matchFont, type SkFont } from "@shopify/react-native-skia";
 import { useMemo } from "react";
 import { Platform } from "react-native";
 
+import { useLanguage } from "../../../ui/i18n/index.ts";
 import { useSharedFont } from "../table-assets.native.ts";
 import { BADGE, STRIP } from "./avatar-geometry.ts";
 
 const BARLOW_BOLD = require("../../../../assets/fonts/BarlowSemiCondensed-Bold.ttf") as number;
+const PRETENDARD_BOLD = require("../../../../assets/fonts/Pretendard-Bold.ttf") as number;
 
 export type AvatarFonts = { strip: SkFont; stripSmall: SkFont; badge: SkFont; name: SkFont };
 
@@ -18,6 +20,7 @@ export function useAvatarFonts(s: number): AvatarFonts {
   const strip = useSharedFont(BARLOW_BOLD, STRIP.full.number * s);
   const stripSmall = useSharedFont(BARLOW_BOLD, STRIP.small.number * s);
   const badge = useSharedFont(BARLOW_BOLD, BADGE.number * s);
-  const name = useSharedFont(BARLOW_BOLD, 8.5 * s);
+  const korean = useLanguage() === "ko";
+  const name = useSharedFont(korean ? PRETENDARD_BOLD : BARLOW_BOLD, 8.5 * s);
   return useMemo(() => ({ strip: strip ?? system, stripSmall: stripSmall ?? system, badge: badge ?? system, name: name ?? system }), [strip, stripSmall, badge, name, system]);
 }

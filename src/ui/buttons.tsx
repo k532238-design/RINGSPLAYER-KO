@@ -1,5 +1,6 @@
 // The three word buttons of the chrome (docs/design-system.md, Components): the primary, the secondary and the text button. They live in
 // src/play because the table's dock, its sheets and its settings panel draw them too and src/play cannot import src/screens;
+import { translateText } from "./i18n/index.ts";
 // chrome-buttons.tsx re-exports them. The glass button (round icon, capsule for a word) is IconButton / PillButton there, on
 // `glassSurface`; the table's own round glass button, for a mark drawn as views (the menu's dots, a panel's ✕), is GlassIconButton here. Every button is a capsule and draws no glow, lit edge, shadow or ring: depth is tone alone. A press darkens the
 // primary about 8% and sinks it 1 pt, and fills the others. A disabled button keeps its shape at DISABLED_OPACITY, and the sentence
@@ -71,8 +72,8 @@ export function PrimaryButton({
       testID={testID}
       collapsable={false}
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityHint={accessibilityHint}
+      accessibilityLabel={translateText(accessibilityLabel ?? label)}
+      accessibilityHint={accessibilityHint === undefined ? undefined : translateText(accessibilityHint)}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={dock ? onPress : withSound(onPress, "ui.confirm")}
@@ -202,8 +203,8 @@ export function SecondaryButton({
       testID={testID}
       collapsable={false}
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityHint={accessibilityHint}
+      accessibilityLabel={translateText(accessibilityLabel ?? label)}
+      accessibilityHint={accessibilityHint === undefined ? undefined : translateText(accessibilityHint)}
       accessibilityState={expanded == null ? { disabled } : { disabled, expanded }}
       disabled={disabled}
       onPress={withSound(onPress, "ui.confirm")}
@@ -308,7 +309,7 @@ export function TextButton({
       accessibilityRole={selected == null ? "button" : "radio"}
       {...(state ? { accessibilityState: state } : {})}
       {...(selected == null ? {} : { "aria-checked": selected })}
-      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityLabel={translateText(accessibilityLabel ?? label)}
       accessibilityHint={hint}
       {...(longPress ? { accessibilityActions: longPress.accessibilityActions, onAccessibilityAction: longPress.onAccessibilityAction } : {})}
       disabled={disabled}
@@ -387,7 +388,7 @@ export function GlassIconButton({
       testID={testID}
       collapsable={false}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={translateText(label)}
       {...(expanded == null ? {} : { accessibilityState: { expanded } })}
       onPress={withSound(onPress, sound ?? "ui.confirm")}
       hitSlop={slop}

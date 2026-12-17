@@ -21,14 +21,18 @@ export const BAR_DENSE_PX = 4;
 export const LEAD = "Tap again: ";
 
 /** How many lines a greedy word wrap of `text` takes at `chars` characters a line. */
+// A Hangul/CJK glyph is about twice as wide as a Barlow letter at label size, so it counts as two characters.
+const wordWidth = (word: string): number => [...word].reduce((sum, ch) => sum + ((ch.codePointAt(0) ?? 0) >= 0x1100 ? 2 : 1), 0);
+
 export function lineCount(text: string, chars: number = CHARS_PER_LINE): number {
   let lines = 1;
   let used = 0;
   for (const word of text.split(/\s+/).filter(Boolean)) {
-    const need = used === 0 ? word.length : used + 1 + word.length;
+    const width = wordWidth(word);
+    const need = used === 0 ? width : used + 1 + width;
     if (used > 0 && need > chars) {
       lines += 1;
-      used = word.length;
+      used = width;
     } else used = need;
   }
   return lines + Math.max(0, Math.ceil((used === 0 ? 0 : used) / chars) - 1);

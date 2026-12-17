@@ -20,7 +20,9 @@ module.exports = {
         // sentence. `Text` (src/ui/text.tsx) gives every text the body face unless it asks for the display one. Marcellus SC has one
         // weight, so it is named by its file; Barlow is one family with 400, 600, 700 and italic, so a weight class picks its file.
         display: ["MarcellusSC-Regular", "Marcellus SC", "serif"],
-        body: ["Barlow Semi Condensed", "sans-serif"],
+        body: ["Barlow Semi Condensed", "Pretendard", "sans-serif"],
+        // Korean (src/i18n): Pretendard has the Hangul glyphs Barlow/Marcellus lack; Text swaps to this in Korean.
+        korean: ["Pretendard", "sans-serif"],
       },
       fontSize: {
         display: [rem(24), { lineHeight: rem(30), letterSpacing: rem(0.5) }],

@@ -18,7 +18,7 @@ import { useBackedUpAt } from "../browser/hooks";
 import { backupLine, localDay } from "../browser/words";
 import { useStorageLine } from "../images/web/storage-hooks";
 import { webAppBuild } from "../nav/webapp";
-import { SearchResults as PhoneSearchResults } from "./home.tsx";
+import { LanguageRow, SearchResults as PhoneSearchResults } from "./home.tsx";
 import { FULL_SCREEN, FullScreenRow } from "./web/full-screen-row";
 
 export { changeSettings, QuickSetups } from "./home.tsx";
@@ -51,6 +51,7 @@ export function CategoryList({ settings, aboutLine, picked, onOpen }: { settings
   };
   return (
     <View testID="app-settings-categories">
+      <LanguageRow settings={settings} />
       {categoriesFor(SCREEN_PLATFORM).map((category) => (
         <ListRow
           key={category.id}

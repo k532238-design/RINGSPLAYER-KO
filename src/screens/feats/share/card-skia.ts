@@ -6,7 +6,8 @@ import { ImageFormat, loadData, Skia, type SkFont, type SkImage, type SkSurface,
 import { CARD_SIZES, layoutCard, type FontRole, type Look, type Measure, type Op, type ShareCard, type SizeName } from "../../../campaign/feats/share/layout.ts";
 import { FEAT_FILES } from "../files.generated.ts";
 import { badgeFileKey, groundKey } from "./badge-key.ts";
-import { FONT_FILES, GROUND_FILES } from "./card-assets.ts";
+import { currentLanguage } from "../../../ui/i18n/index.ts";
+import { FONT_FILES, GROUND_FILES, KOREAN_FONT_FILES } from "./card-assets.ts";
 import { paintOps, type PaintKit } from "./card-paint.ts";
 import { glyphRun } from "./card-text.ts";
 
@@ -15,13 +16,14 @@ export type SharePicture = { bytes: Uint8Array; width: number; height: number; l
 
 const ROLES: readonly FontRole[] = ["display", "body", "bodySemi", "bodyBold"];
 
-// The four typefaces, loaded once for the app. A load that fails is tried again by the next card.
-let typefaces: Promise<Record<FontRole, SkTypeface>> | null = null;
+// The four typefaces, loaded once per language for the app. A load that fails is tried again by the next card.
+const typefacesByLanguage = new Map<string, Promise<Record<FontRole, SkTypeface>>>();
 
 async function loadTypefaces(): Promise<Record<FontRole, SkTypeface>> {
+  const files = currentLanguage() === "ko" ? KOREAN_FONT_FILES : FONT_FILES;
   const faces = await Promise.all(
     ROLES.map(async (role) => {
-      const face = await loadData(FONT_FILES[role], (data) => Skia.Typeface.MakeFreeTypeFaceFromData(data));
+      const face = await loadData(files[role], (data) => Skia.Typeface.MakeFreeTypeFaceFromData(data));
       if (!face) throw new Error(`The share card's ${role} font did not load.`);
       return [role, face] as const;
     }),
@@ -30,11 +32,16 @@ async function loadTypefaces(): Promise<Record<FontRole, SkTypeface>> {
 }
 
 function typefacesOnce(): Promise<Record<FontRole, SkTypeface>> {
-  typefaces ??= loadTypefaces().catch((error: unknown) => {
-    typefaces = null;
-    throw error;
-  });
-  return typefaces;
+  const language = currentLanguage();
+  let held = typefacesByLanguage.get(language);
+  if (!held) {
+    held = loadTypefaces().catch((error: unknown) => {
+      typefacesByLanguage.delete(language);
+      throw error;
+    });
+    typefacesByLanguage.set(language, held);
+  }
+  return held;
 }
 
 async function loadImage(source: number): Promise<SkImage | null> {

@@ -38,11 +38,33 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "Pretendard";
+  src: url("/fonts/Pretendard-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Pretendard";
+  src: url("/fonts/Pretendard-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Pretendard";
+  src: url("/fonts/Pretendard-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* One rem is 14 points, as on the phone (the UI scale makes it 14 times the factor; the root layout sets it). Written here so the static web
    export lays out at Medium before it hydrates. */
 html {
   font-size: 14px;
-  font-family: "Barlow Semi Condensed", sans-serif;
+  font-family: "Barlow Semi Condensed", "Pretendard", sans-serif;
 }
 
 /* Dark, the default: the same channels as palettes.dark (src/screens/palette.js; global-css.test.ts compares them), so the static web

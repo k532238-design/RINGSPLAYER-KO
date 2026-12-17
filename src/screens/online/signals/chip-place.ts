@@ -36,7 +36,8 @@ export function textWidth(label: string): number {
   let sum = 0;
   for (const ch of label) {
     const code = ch.codePointAt(0) ?? 0;
-    sum += code >= 32 && code < 127 ? (ADVANCE[code - 32] ?? ADVANCE_OTHER) : ch === "…" ? 755 : ch === "’" ? 173 : ADVANCE_OTHER;
+    // Hangul/CJK glyphs are a full em wide in Pretendard, not Barlow's half-em average.
+    sum += code >= 32 && code < 127 ? (ADVANCE[code - 32] ?? ADVANCE_OTHER) : ch === "…" ? 755 : ch === "’" ? 173 : code >= 0x1100 ? 1000 : ADVANCE_OTHER;
   }
   return (sum * FONT_PT) / 1000;
 }

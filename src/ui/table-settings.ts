@@ -14,6 +14,9 @@ export const STOP_POINTS = ["resourceActions", "3.3", "3.4", "4.2", "5.2", "5.3"
 export type StopPoint = (typeof STOP_POINTS)[number];
 
 export type TableSettings = {
+  // Display language (src/ui/i18n): Korean by default in the Korean build, English one tap away in Settings. Display only;
+  // saves, card codes and engine logic never read it, so switching cannot break a campaign or a deck.
+  language: "ko" | "en";
   // While on, a step window that is not a stop is passed for the player, unless a card usable there is new since the last stop.
   stopsOn: boolean;
   stops: readonly string[];
@@ -151,7 +154,7 @@ export function strongOutlines(option: StrongOutlinesOption, increaseContrast: b
 // The stops the video uses: after staging ("the golden action window") and before the shadow card turns.
 export const DEFAULT_STOPS: readonly string[] = ["3.3", "shadow"];
 
-export const DEFAULT_SETTINGS: TableSettings = { stopsOn: false, stops: DEFAULT_STOPS, alwaysUse: [], highContrast: "system", guide: true, guideSeen: {}, animationSpeed: "normal", revealSpeed: "normal", revealWait: "auto", spotlight: true, uiScale: "medium", haptics: true, sounds: true, soundVolume: 0.8, music: true, musicVolume: 0.5, menuShuffle: false, stopOtherAudio: true, reduceMotion: "system", keepAwake: true, theme: "dark", cardQuality: "high", tableLook: "cards", portraitSize: "medium", portraitsHint: { notNow: 0, tried: false, answeredIn: "" }, fullCardWith: "press", fogDrift: true, tableAsList: "system", confirmTime: "standard", titleFace: "carved", timingTips: false, sphereTally: false, checkUpdates: true, debugTools: false, casualDecks: false, feats: "on", featsProgress: false, chatOff: false, chatPreview: true, marksShown: true, markColor: "blue", peekReturn: false, decisionSound: true, decisionHaptic: true, decisionNotify: false, satDownNotice: null };
+export const DEFAULT_SETTINGS: TableSettings = { language: "ko", stopsOn: false, stops: DEFAULT_STOPS, alwaysUse: [], highContrast: "system", guide: true, guideSeen: {}, animationSpeed: "normal", revealSpeed: "normal", revealWait: "auto", spotlight: true, uiScale: "medium", haptics: true, sounds: true, soundVolume: 0.8, music: true, musicVolume: 0.5, menuShuffle: false, stopOtherAudio: true, reduceMotion: "system", keepAwake: true, theme: "dark", cardQuality: "high", tableLook: "cards", portraitSize: "medium", portraitsHint: { notNow: 0, tried: false, answeredIn: "" }, fullCardWith: "press", fogDrift: true, tableAsList: "system", confirmTime: "standard", titleFace: "carved", timingTips: false, sphereTally: false, checkUpdates: true, debugTools: false, casualDecks: false, feats: "on", featsProgress: false, chatOff: false, chatPreview: true, marksShown: true, markColor: "blue", peekReturn: false, decisionSound: true, decisionHaptic: true, decisionNotify: false, satDownNotice: null };
 
 // The notice's record read back: a count that is a whole number from 0 up, a flag, and the key of the game last answered Not now in (empty for none).
 function portraitsHintOf(input: unknown): TableSettings["portraitsHint"] {
@@ -170,6 +173,7 @@ export function parseSettings(raw: unknown): TableSettings {
     for (const [key, count] of Object.entries(value.guideSeen as Record<string, unknown>)) if (typeof count === "number") seen[key] = count;
   }
   return {
+    language: value.language === "en" ? "en" : "ko",
     stopsOn: flag(value.stopsOn, DEFAULT_SETTINGS.stopsOn),
     stops: strings(value.stops, DEFAULT_SETTINGS.stops).filter((stop) => (STOP_POINTS as readonly string[]).includes(stop)),
     alwaysUse: strings(value.alwaysUse, []),
@@ -223,7 +227,7 @@ export function parseSettings(raw: unknown): TableSettings {
 
 /** Every setting back to its default, except the guide's count and the Portraits notice's record: the guide switches back on, but steps already seen twice do not replay, nor does a notice already answered. */
 export function restoreDefaults(settings: TableSettings): TableSettings {
-  return { ...DEFAULT_SETTINGS, guideSeen: settings.guideSeen, portraitsHint: settings.portraitsHint };
+  return { ...DEFAULT_SETTINGS, language: settings.language, guideSeen: settings.guideSeen, portraitsHint: settings.portraitsHint };
 }
 
 export type SettingsState = { settings: TableSettings; update: (change: Partial<TableSettings>) => void; hydrate: (settings: TableSettings) => void };

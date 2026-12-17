@@ -2,6 +2,7 @@
 // buttons (src/ui/buttons.tsx), filter chips, the segmented switch and the search field. Every control is a capsule. Re-exported by
 // chrome.tsx.
 import { Pressable, View, type LayoutChangeEvent } from "react-native";
+import { translateText } from "../../ui/i18n/index.ts";
 import { useMemo, type ReactNode } from "react";
 
 import { Chevron, Magnifier } from "./chrome-marks";
@@ -91,7 +92,7 @@ export function PillButton({ label, onPress, testID, accessibilityLabel, accessi
   const t = useTableTokens();
   const s = useUiScale();
   return (
-    <Pressable testID={testID} collapsable={false} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityHint={accessibilityHint} onPress={withSound(onPress, "ui.confirm")}>
+    <Pressable testID={testID} collapsable={false} accessibilityRole="button" accessibilityLabel={translateText(accessibilityLabel ?? label)} accessibilityHint={accessibilityHint === undefined ? undefined : translateText(accessibilityHint)} onPress={withSound(onPress, "ui.confirm")}>
       {({ pressed }) => (
         <View style={{ minHeight: touch(s, 44), minWidth: touch(s, 44), borderRadius: CONTROL_RADIUS, paddingHorizontal: 14 * s, alignItems: "center", justifyContent: "center", ...glassSurface(pressed, t) }}>
           <Text className="text-body" style={{ color: t.muted }}>
@@ -150,8 +151,8 @@ export function SearchField({
         placeholderTextColor={palette.faint}
         autoCorrect={false}
         autoCapitalize="none"
-        accessibilityLabel={accessibilityLabel}
-        accessibilityHint={accessibilityHint}
+        accessibilityLabel={accessibilityLabel === undefined ? undefined : translateText(accessibilityLabel)}
+        accessibilityHint={accessibilityHint === undefined ? undefined : translateText(accessibilityHint)}
         onFocus={() => {
           ring.props.onFocus();
           onFocus?.();
@@ -161,7 +162,7 @@ export function SearchField({
         className="min-h-touch min-w-0 flex-1 text-body text-bone"
       />
       {clears ? (
-        <Pressable testID={`${testID}-clear`} accessibilityRole="button" accessibilityLabel="Clear search" onPress={withSound(() => onChangeText(""), "ui.confirm")} className="min-h-touch min-w-touch items-center justify-center">
+        <Pressable testID={`${testID}-clear`} accessibilityRole="button" accessibilityLabel={translateText("Clear search")} onPress={withSound(() => onChangeText(""), "ui.confirm")} className="min-h-touch min-w-touch items-center justify-center">
           <Text className="text-body text-muted">{"\u2715"}</Text>
         </Pressable>
       ) : null}
@@ -209,7 +210,7 @@ export function ToggleChip({
       accessibilityRole={asSwitch ? "switch" : "button"}
       {...(selected == null ? {} : { accessibilityState: asSwitch ? { checked: selected } : { selected } })}
       {...(selected != null && asSwitch ? { "aria-checked": selected } : {})}
-      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityLabel={translateText(accessibilityLabel ?? label)}
       onPress={withSound(onPress, chipSound(selected))}
       onLayout={onLayout}
       className="min-h-touch min-w-touch justify-center"

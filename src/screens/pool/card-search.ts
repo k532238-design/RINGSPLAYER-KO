@@ -1,11 +1,13 @@
 // The card search: a query is words (a "quoted phrase" stays one), and every word must hit a field of the card. The ranking is
 // exact name, name prefix, a word of the name, trait / type / sphere, the card text, then a one-letter slip in a name word.
 import { traitTokens } from "../../catalog/deck-save";
+import { CARD_NAME_KO, t } from "../../ui/i18n/index.ts";
 
 import { searchFold, SLIP_MIN, withinOneEdit } from "../kit/fold";
 
 /** What a pool row offers the search; a row without the type, sphere or text names (a test row) matches on what it has. */
 export type SearchRow = {
+  code?: string;
   name: string;
   traits: string | null;
   typeName?: string | null;
@@ -16,6 +18,8 @@ export type SearchRow = {
 
 export type SearchIndex = {
   name: string;
+  /** The Korean card name once translated (2단계), folded; empty until then. English stays the RingsDB key. */
+  nameKo: string;
   nameWords: readonly string[];
   /** Traits, type and sphere, folded and joined by spaces. */
   tags: string;
@@ -31,8 +35,9 @@ export function searchIndexOf(row: SearchRow): SearchIndex {
     const name = searchFold(row.name);
     found = {
       name,
+      nameKo: searchFold((row.code ? CARD_NAME_KO[row.code] : undefined) ?? ""),
       nameWords: name.split(" "),
-      tags: searchFold([...traitTokens(row.traits), row.typeName ?? "", row.sphereName ?? ""].join(" ")),
+      tags: searchFold([...traitTokens(row.traits), row.typeName ?? "", row.sphereName ?? "", row.typeName ? t(row.typeName, undefined, "ko") : "", row.sphereName ? t(row.sphereName, undefined, "ko") : ""].join(" ")),
       text: searchFold(row.errata ?? row.text ?? ""),
     };
     indexes.set(row, found);
@@ -63,7 +68,8 @@ const TEXT = 4;
 const FUZZY = 5;
 
 function termScore(index: SearchIndex, term: string): number | null {
-  if (index.name.startsWith(term)) return NAME_PREFIX;
+  if (index.name.startsWith(term) || (index.nameKo !== "" && index.nameKo.startsWith(term))) return NAME_PREFIX;
+  if (index.nameKo !== "" && atWordStart(index.nameKo, term)) return NAME_WORD;
   if (atWordStart(index.name, term)) return NAME_WORD;
   if (atWordStart(index.tags, term)) return TAG;
   if (index.text.includes(term)) return TEXT;
@@ -75,7 +81,7 @@ function termScore(index: SearchIndex, term: string): number | null {
 export function matchCard(index: SearchIndex, query: string | readonly string[]): number | null {
   const terms = typeof query === "string" ? searchTerms(query) : query;
   if (terms.length === 0) return null;
-  if (terms.join(" ") === index.name) return EXACT;
+  if (terms.join(" ") === index.name || (index.nameKo !== "" && terms.join(" ") === index.nameKo)) return EXACT;
   let worst = EXACT;
   for (const term of terms) {
     const score = termScore(index, term);

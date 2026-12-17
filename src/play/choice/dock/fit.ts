@@ -72,7 +72,9 @@ function wrapped(items: readonly Item[], cap: number, gap: number): number {
 
 // A Marcellus capsule's width and height for a `label` in `cap` logical points: it wraps when its words are wider than the row.
 function capsule(label: string, a: { cap: number; text: number; s: number; charPt: number; pad: number; line: number; floorH: number; minW: number }): Item {
-  const natural = Math.max(a.minW, label.length * a.charPt * a.text + a.pad);
+  // Hangul glyphs are a full em (about 1.5 of these per-character estimates), so they count wider.
+  const units = [...label].reduce((sum, ch) => sum + ((ch.codePointAt(0) ?? 0) >= 0x1100 ? 1.5 : 1), 0);
+  const natural = Math.max(a.minW, units * a.charPt * a.text + a.pad);
   const lines = natural <= a.cap ? 1 : lineCount(label, Math.max(4, Math.floor((a.cap - a.pad) / (a.charPt * a.text))));
   return { w: natural * a.s, h: Math.max(a.floorH, lines * a.line * a.text * a.s) };
 }

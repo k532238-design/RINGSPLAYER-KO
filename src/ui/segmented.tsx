@@ -1,6 +1,7 @@
 // The segmented switch (docs/design-system.md, Components): two to four words in a tonal capsule track with no edge, a word optionally
 // led by a game icon. It lives in src/play, in the table tokens, because the table's settings panel uses it too and src/play cannot
 // import src/screens; chrome-buttons.tsx re-exports it.
+import { translateText } from "./i18n/index.ts";
 import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
 
@@ -61,7 +62,7 @@ export function Segmented<T extends string>({
   return (
     <View
       accessibilityRole="radiogroup"
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={accessibilityLabel === undefined ? undefined : translateText(accessibilityLabel)}
       className={`flex-row ${stretch ? "" : "self-start"}`}
       // A stretched track whose words no longer fit one line (four words at Extra large, or at the phone's larger text sizes) wraps its
       // options onto a second line, so none is cut or pushed off the screen.
@@ -100,7 +101,7 @@ function SegmentOption({ testID, label, word, icon, glyph, selected, stretch, co
       {...ring.props}
       testID={testID}
       accessibilityRole="radio"
-      accessibilityLabel={label}
+      accessibilityLabel={label === undefined ? undefined : translateText(label)}
       accessibilityState={{ selected, checked: selected }}
       aria-checked={selected}
       onPress={onPress}
