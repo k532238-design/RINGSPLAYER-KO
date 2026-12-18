@@ -63,6 +63,8 @@ export const UPDATES_READY_LINE = "The app saves your games, then opens again.";
 export const UPDATES_READY_LINE_WEB = "The page saves your games, then loads again.";
 export const UPDATES_NO_INSTALL = "Updates come with a new install of the app.";
 export const UPDATES_DEV = "This build is not a release, so it does not check.";
+/** The Korean fork build turns the upstream release check off (src/ui/update/fork.ts). */
+export const UPDATES_FORK_OFF = "Update checks are off in this build.";
 
 /** "today", "yesterday" or "N days ago": how long since the source answered. */
 export function checkedWhen(at: number, now: number): string {

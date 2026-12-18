@@ -7,6 +7,7 @@ import { View } from "react-native";
 import { Segmented } from "../kit/chrome";
 import { hasSideB, sideARow, sideBRow } from "./card-back";
 import { useCardPicture, type CardRow } from "./card-detail";
+import { cardSideTextKo } from "../../ui/i18n/cards";
 
 export const CARD_SIDES = ["A", "B"] as const;
 export type CardSide = (typeof CARD_SIDES)[number];
@@ -17,7 +18,11 @@ export function useCardSide(row: CardRow | undefined, first: CardSide) {
   const [side, setSide] = useState<CardSide>(first);
   const twoSided = row != null && hasSideB(row);
   const back = twoSided && side === "B";
-  const shown = row && back ? sideBRow(row) : row ? sideARow(row) : row;
+  const base = row && back ? sideBRow(row) : row ? sideARow(row) : row;
+  // A translated player card shows its own Korean side text (the card screen and the Cards tab's detail pane): side B is its
+  // printed back text or the B side of a two-sided contract, side A the whole text or the A side.
+  const koText = row ? cardSideTextKo(row.code, back ? "B" : "A") : undefined;
+  const shown = base && koText !== undefined ? { ...base, text: koText } : base;
   const picture = useCardPicture(row ? (back ? `${row.code}.B` : row.code) : null, (back ? row?.backImagesrc : row?.imagesrc) ?? null);
   return { twoSided, side: back ? ("B" as const) : ("A" as const), setSide, shown, picture };
 }

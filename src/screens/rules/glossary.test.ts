@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { bookPage, glossary, glossaryEntry, paragraphs, ruleTip, scenarioRuleDoc, searchGlossary, seeAlso } from "./glossary.ts";
+import { bookPage, glossary, glossaryEntry, glossaryIn, glossarySource, paragraphs, ruleParagraphs, ruleTip, ruleTitle, scenarioRuleDoc, searchGlossary, seeAlso, seeAlsoIn } from "./glossary.ts";
+import koreanRules from "../../ui/i18n/ko/rules-glossary.json";
 
 const GLOSSARY = glossary();
 
@@ -130,5 +131,79 @@ describe("the rules a keyword chip quotes", () => {
     expect(ruleTip("local:burn")).toMatchObject({ source: "Quest Companion (community source)", openable: false });
     expect(ruleTip("local:nothing")).toBeNull();
     expect(ruleTip("no.such.rule")).toBeNull();
+  });
+});
+
+describe("Korean rules glossary (4.0단계)", () => {
+  it("has a Korean entry for every glossary entry and no other", () => {
+    expect(Object.keys(koreanRules.entries).sort()).toEqual(GLOSSARY.map((entry) => entry.id).sort());
+    expect(Object.keys(koreanRules.entries)).toHaveLength(507);
+    expect(Object.keys(koreanRules.documents)).toHaveLength(23);
+    for (const entry of GLOSSARY) {
+      const korean = koreanRules.entries[entry.id];
+      expect(korean.title, entry.id).toMatch(/[가-힣]/);
+      expect(korean.terms.length, entry.id).toBeGreaterThan(0);
+      expect(korean.paragraphs.length, entry.id).toBeGreaterThan(0);
+      expect(korean.paragraphs.join(" "), entry.id).toMatch(/[가-힣]/);
+    }
+  });
+
+  it("shows the Korean title, body and source in Korean, and the English ones in English", () => {
+    const action = glossaryEntry("rr.action")!;
+    expect(ruleTitle(action, "en")).toBe(action.title);
+    expect(ruleTitle(action, "ko")).toBe("행동, 행동 능력");
+    expect(glossarySource(action, "en")).toBe(action.source);
+    expect(glossarySource(action, "ko")).toBe("규칙 참조서 · 3페이지");
+    expect(glossarySource(glossaryEntry("dcce.gaining-xp")!, "ko")).toBe("드림체이서 캠페인 규칙서 · 29페이지");
+    expect(glossarySource(glossaryEntry("sotm.escape-test")!, "ko")).toBe("죽은 자의 늪 규칙 · 1페이지");
+    expect(ruleParagraphs(action, "en")[0]).toMatch(/^Some abilities are labeled/);
+    expect(ruleParagraphs(action, "ko")[0]).toMatch(/^일부 능력은/);
+    expect(ruleParagraphs(action, "ko").some((paragraph) => paragraph.startsWith("See also:"))).toBe(false);
+    expect(ruleParagraphs(action, "en").some((paragraph) => paragraph.startsWith("See also:"))).toBe(false);
+  });
+
+  it("lists entries in Korean 가나다 order in Korean and keeps the English order in English", () => {
+    const korean = glossaryIn(GLOSSARY, "ko").map((entry) => entry.id);
+    expect(korean.indexOf("rr.guarded")).toBeLessThan(korean.indexOf("rr.attack-strength"));
+    expect(korean.indexOf("rr.attack-strength")).toBeLessThan(korean.indexOf("rr.engagement-check"));
+    expect(korean.indexOf("rr.exhausted")).toBeLessThan(korean.indexOf("rr.action-windows"));
+    expect(korean.indexOf("rr.action-windows")).toBeLessThan(korean.indexOf("rr.action"));
+    expect(glossaryIn(GLOSSARY, "en").map((entry) => entry.id)).toEqual(GLOSSARY.map((entry) => entry.id));
+  });
+
+  it("shows see-also links with Korean titles and Korean names for unlinked rules", () => {
+    const action = glossaryEntry("rr.action")!;
+    expect(seeAlsoIn(action, GLOSSARY, "en").map((link) => [link.name, link.entry?.id ?? null])).toEqual([
+      ["Ability", null],
+      ["Triggered Ability", "rr.triggered-ability"],
+      ["Appendix I", null],
+    ]);
+    expect(seeAlsoIn(action, GLOSSARY, "ko").map((link) => [link.name, link.entry?.id ?? null])).toEqual([
+      ["능력", null],
+      ["발동 능력", "rr.triggered-ability"],
+      ["부록 I", null],
+    ]);
+    expect(seeAlsoIn(glossaryEntry("rr.attachment-cards")!, GLOSSARY, "ko").map((link) => link.name)).toContain("장착 불가");
+  });
+});
+
+describe("searchGlossary in Korean (4.0단계)", () => {
+  it("finds entries by Korean title and term, title starts first", () => {
+    const hourly = searchGlossary(GLOSSARY, "행동 기회").map((entry) => entry.id);
+    expect(hourly[0]).toBe("rr.action-windows");
+    expect(searchGlossary(GLOSSARY, "소진").map((entry) => entry.id)[0]).toBe("rr.exhausted");
+    expect(searchGlossary(GLOSSARY, "파멸 X").map((entry) => entry.id)).toContain("rr.doomed-x");
+  });
+
+  it("reaches Korean body text from two Hangul syllables on", () => {
+    expect(searchGlossary(GLOSSARY, "변수").map((entry) => entry.id)).toContain("rr.modifiers");
+    expect(searchGlossary(GLOSSARY, "배정").map((entry) => entry.id)).toContain("rr.damage");
+  });
+
+  it("keeps English queries working, and keeps the English ranking when the list is in Korean order", () => {
+    expect(searchGlossary(GLOSSARY, "Surge").map((entry) => entry.id).slice(0, 2).sort()).toEqual(["ltp.surge", "rr.surge"]);
+    expect(searchGlossary(GLOSSARY, "exhausted").map((entry) => entry.id)).toContain("rr.exhausted");
+    const koreanOrder = glossaryIn(GLOSSARY, "ko");
+    expect(searchGlossary(koreanOrder, "행동 기회")[0].id).toBe("rr.action-windows");
   });
 });

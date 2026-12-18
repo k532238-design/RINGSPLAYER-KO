@@ -12,6 +12,7 @@ import { FULL_CARD_ALT_LINE, FULL_CARD_LINE, FULL_CARD_WORDS, TABLE_LOOK_LINE, T
 import { drawnFor, SETTING_TITLES, type SettingId } from "./settings-catalog.ts";
 import { platformLine, TABLE_LIST_DETAIL, useShortcutsOn } from "./settings-platform.ts";
 import { CHECK_LINE } from "../../ui/update/offer.ts";
+import { RELEASE_UPDATES_DISABLED } from "../../ui/update/fork.ts";
 import { DecisionNotifyRow } from "./notify-row.tsx";
 import { playSound } from "../../ui/sound/sound.ts";
 import { VolumeSlider } from "../../ui/sound/volume-slider.tsx";
@@ -159,6 +160,7 @@ export function SettingRow({ id, settings, onChange, always, testPrefix, bare }:
     case "casualDecks":
       return <SettingSwitch roomy label={title} detail={line(CASUAL_DECKS_LINE)} hint={CASUAL_DECKS_LINE} value={settings.casualDecks} onChange={(casualDecks) => onChange({ casualDecks })} testID={tid("casual-decks")} />;
     case "checkUpdates":
+      if (RELEASE_UPDATES_DISABLED) return null;
       return <SettingSwitch roomy label={title} detail={line(CHECK_LINE)} hint={CHECK_LINE} value={settings.checkUpdates} onChange={(checkUpdates) => onChange({ checkUpdates })} testID={tid("check-updates")} />;
     case "debugTools":
       return <SettingSwitch roomy label={title} detail={line(DEBUG_LINE)} hint={DEBUG_LINE} value={settings.debugTools} onChange={(debugTools) => onChange({ debugTools })} testID={tid("debug-tools")} />;

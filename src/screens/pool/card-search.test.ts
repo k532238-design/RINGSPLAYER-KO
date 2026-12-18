@@ -104,3 +104,53 @@ describe("filterPool search", () => {
     expect(codes("  ")).toEqual(rows.map((entry) => entry.code));
   });
 });
+
+describe("Korean player card search (2.0단계)", () => {
+  const aragorn = row({
+    code: "01001",
+    name: "Aragorn",
+    typeCode: "hero",
+    typeName: "Hero",
+    sphereCode: "leadership",
+    sphereName: "Leadership",
+    traits: "Dúnedain. Noble. Ranger.",
+    isUnique: true,
+    text: "Sentinel.\n<b>Response:</b> After Aragorn commits to the quest, spend 1 resource from his resource pool to ready him.",
+  });
+  const courage = row({
+    code: "01057",
+    name: "Unexpected Courage",
+    typeCode: "attachment",
+    typeName: "Attachment",
+    sphereCode: "spirit",
+    sphereName: "Spirit",
+    traits: "Condition.",
+    text: "Attach to a hero.\n<b>Action:</b> Exhaust Unexpected Courage to ready attached hero.",
+  });
+  const koreanPool: Row[] = [
+    aragorn,
+    row({ code: "01073", name: "Gandalf", typeCode: "ally", typeName: "Ally", sphereCode: "neutral", sphereName: "Neutral", traits: "Istari." }),
+    courage,
+  ];
+  const koreanCodes = (query: string) => filterPool(koreanPool, query, emptyPoolFilter, [], new Set(), new Set()).map((entry) => entry.code);
+
+  it("finds a card by its Korean name and its English name alike", () => {
+    expect(matchCard(searchIndexOf(aragorn), "아라곤")).toBe(0);
+    expect(matchCard(searchIndexOf(aragorn), "Aragorn")).toBe(0);
+    expect(matchCard(searchIndexOf(aragorn), "간달프")).toBeNull();
+    expect(koreanCodes("아라곤")).toEqual(["01001"]);
+    expect(koreanCodes("간달프")).toEqual(["01073"]);
+    expect(koreanCodes("gandalf")).toEqual(["01073"]);
+  });
+
+  it("finds a card by Korean trait, type, sphere and card text, and by a Korean name word", () => {
+    expect(matchCard(searchIndexOf(aragorn), "두네다인")).toBe(3);
+    expect(matchCard(searchIndexOf(aragorn), "용기")).toBeNull();
+    expect(matchCard(searchIndexOf(courage), "뜻하지 않은 용기")).toBe(0);
+    expect(matchCard(searchIndexOf(courage), "용기")).toBe(2);
+    expect(matchCard(searchIndexOf(courage), "상태")).toBe(3);
+    expect(matchCard(searchIndexOf(courage), "장착")).toBe(3);
+    expect(matchCard(searchIndexOf(aragorn), "준비시킨다")).toBe(4);
+    expect(koreanCodes("두네다인 영웅")).toEqual(["01001"]);
+  });
+});

@@ -4,6 +4,7 @@
 import { ScrollView, useWindowDimensions, View } from "react-native";
 
 import { Text } from "../../ui/text";
+import { traitKo } from "../../ui/i18n/cards";
 import { useReduceMotion } from "../../ui/motion-run";
 import { PaperSheet, PrimaryButton, SettingSwitch } from "../kit/chrome";
 import { SheetModal } from "../kit/sheet-modal";
@@ -73,7 +74,7 @@ export function DeckFilterSheet({
                   <PaperChip
                     key={trait ?? "any"}
                     testID={`${testIDPrefix}-trait-${trait ?? "any"}`}
-                    label={trait ?? "Any"}
+                    label={trait ? traitKo(trait) : "Any"}
                     selected={filter.trait === trait}
                     onPress={() => onFilter({ ...filter, trait })}
                   />

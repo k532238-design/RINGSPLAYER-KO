@@ -7,8 +7,26 @@ import { bookletName, type BookletId } from "../booklets/books";
 import { fold } from "../kit/fold";
 import { KEYWORD_RULES, LOCAL_RULE, type KeywordKey } from "../../play/cards/keyword-rules";
 import type { RuleTip } from "../../play/cards/keyword-tip-types";
+import { currentLanguage, type Language } from "../../ui/i18n/index.ts";
+import koreanRules from "../../ui/i18n/ko/rules-glossary.json";
 
 export type GlossaryEntry = RuleEntry & { source: string };
+
+// 4.0단계: the Korean glossary (src/ui/i18n/ko/rules-glossary.json), one entry per glossary id: its title, Korean search
+// terms and body paragraphs (the span's text without the "See also:" line). The English entries stay the source of
+// truth for ids, order, slugs and See also links; this layer only decides what a Korean screen shows and what a
+// Korean query finds.
+type KoreanRule = { readonly title: string; readonly terms?: readonly string[]; readonly paragraphs: readonly string[] };
+type KoreanGlossary = {
+  readonly documents: Readonly<Record<string, string>>;
+  readonly seeAlso?: Readonly<Record<string, string>>;
+  readonly entries: Readonly<Record<string, KoreanRule>>;
+};
+const KOREAN = koreanRules as KoreanGlossary;
+
+function koreanOf(id: string): KoreanRule | null {
+  return KOREAN.entries[id] ?? null;
+}
 
 const DOC_NAMES: Readonly<Record<string, string>> = {
   rr: "Rules Reference",
@@ -56,6 +74,59 @@ export function glossaryOf(rows: readonly RuleEntry[]): GlossaryEntry[] {
     .map((entry) => ({ entry: { ...entry, source: `${DOC_NAMES[entry.doc]} · page ${entry.page}` }, key: sortKey(entry.title) }))
     .sort((a, b) => a.key.localeCompare(b.key) || a.entry.id.localeCompare(b.entry.id))
     .map((row) => row.entry);
+}
+
+// The Korean title's order key: number prefixes and quote marks dropped the same way sortKey drops them, not folded
+// (Hangul needs no case or accent folding; the comparison is by code point so it is the same on every engine).
+function koreanSortKey(title: string): string {
+  return title.replace(/^\(\d+\.\d+\)\s*/, "").replace(/^\d+(\.\d+)+[a-z]?\s+/, "").replace(/^Q&A:\s*/, "").replace(/^["']/, "");
+}
+
+function koreanFirst(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/** An entry's title as the screen shows it: its Korean title when the screen reads Korean, else the English one. */
+export function ruleTitle(entry: GlossaryEntry, language: Language = currentLanguage()): string {
+  return (language === "ko" ? koreanOf(entry.id)?.title : undefined) ?? entry.title;
+}
+
+/** Where a rule is printed as the screen shows it: "규칙 참조서 · 3페이지" in Korean, the entry's English source otherwise. */
+export function glossarySource(entry: GlossaryEntry, language: Language = currentLanguage()): string {
+  const doc = language === "ko" ? KOREAN.documents[entry.doc] : undefined;
+  return doc ? `${doc} · ${entry.page}페이지` : entry.source;
+}
+
+/** A rule's body as the screen shows it: Korean paragraphs in Korean, else the English span without its See also line. */
+export function ruleParagraphs(entry: GlossaryEntry, language: Language = currentLanguage()): string[] {
+  if (language === "ko") {
+    const korean = koreanOf(entry.id);
+    if (korean) return [...korean.paragraphs];
+  }
+  return paragraphs(entry).filter((paragraph) => !paragraph.startsWith("See also:"));
+}
+
+/** The entries in the order the screen lists them: Korean titles in 가나다 order in Korean, the title order otherwise. */
+export function glossaryIn(rows: readonly GlossaryEntry[], language: Language = currentLanguage()): GlossaryEntry[] {
+  if (language !== "ko") return [...rows];
+  return [...rows].sort(
+    (a, b) =>
+      koreanFirst(koreanSortKey(ruleTitle(a, "ko")), koreanSortKey(ruleTitle(b, "ko"))) || a.id.localeCompare(b.id),
+  );
+}
+
+/** A "See also" name as the screen shows it: the linked entry's Korean title, or the linked rule's Korean name. */
+export function seeAlsoIn(
+  entry: GlossaryEntry,
+  rows: readonly GlossaryEntry[],
+  language: Language = currentLanguage(),
+): { name: string; entry: GlossaryEntry | null }[] {
+  const links = seeAlso(entry, rows);
+  if (language !== "ko") return links;
+  return links.map((link) => ({
+    name: link.entry ? ruleTitle(link.entry, "ko") : (KOREAN.seeAlso?.[link.name] ?? link.name),
+    entry: link.entry,
+  }));
 }
 
 // The rule spans are parsed (zod) on the first look-up, not when the module loads: the Rules tab and the table's Rules are the only readers.
@@ -143,39 +214,69 @@ export function glossaryEntry(id: string): GlossaryEntry | null {
 }
 
 // What a search and a "See also" compare an entry by, folded once per entry: its title's sort key, its terms, and (the first time a
-// search reaches the text rule) its text.
-type Folded = { title: string; terms: readonly string[]; text: string | null };
+// search reaches the text rule) its text. 4.0단계: the Korean title, terms and paragraphs are kept beside them, so a
+// Korean query and an English query each find the same entry whatever language the screen is set to.
+type Folded = {
+  title: string;
+  terms: readonly string[];
+  text: string | null;
+  koTitle: string;
+  koTerms: readonly string[];
+  koText: string | null;
+};
 const foldedEntries = new WeakMap<GlossaryEntry, Folded>();
 
 function foldedOf(entry: GlossaryEntry): Folded {
   let found = foldedEntries.get(entry);
   if (!found) {
-    found = { title: sortKey(entry.title), terms: entry.terms.map(fold), text: null };
+    const korean = koreanOf(entry.id);
+    found = {
+      title: sortKey(entry.title),
+      terms: entry.terms.map(fold),
+      text: null,
+      koTitle: korean ? fold(koreanSortKey(korean.title)) : "",
+      koTerms: korean ? (korean.terms ?? []).map(fold) : [],
+      koText: null,
+    };
     foldedEntries.set(entry, found);
   }
   return found;
 }
 
-/** The entries whose title or term holds the query, title starts first; from three letters, the text is searched too. */
+/** The entries whose title or term holds the query, title starts first; from three letters, the text is searched too (from two Hangul syllables in Korean). */
 export function searchGlossary(rows: readonly GlossaryEntry[], query: string): GlossaryEntry[] {
   const needle = fold(query);
   if (!needle) return [...rows];
+  // Hangul is folded into jamo by fold(), so look at the query itself: two syllables ("소진") are already a word.
+  const minText = /[가-힣]{2}/.test(query) ? 2 : 3;
   const ranked: { entry: GlossaryEntry; rank: number }[] = [];
   for (const entry of rows) {
-    const rank = rankOf(entry, needle);
+    const rank = rankOf(entry, needle, minText);
     if (rank != null) ranked.push({ entry, rank });
   }
   return ranked.sort((a, b) => a.rank - b.rank).map((row) => row.entry);
 }
 
 // 0: the title starts with the query; 1: the title or a term holds it; 2: the text holds it; null: no match.
-function rankOf(entry: GlossaryEntry, needle: string): number | null {
+function rankOf(entry: GlossaryEntry, needle: string, minText: number): number | null {
   const folded = foldedOf(entry);
-  if (folded.title.startsWith(needle)) return 0;
-  if (folded.title.includes(needle) || folded.terms.some((term) => term.includes(needle))) return 1;
-  if (needle.length < 3) return null;
+  if (folded.title.startsWith(needle) || (folded.koTitle !== "" && folded.koTitle.startsWith(needle))) return 0;
+  if (
+    folded.title.includes(needle) ||
+    folded.terms.some((term) => term.includes(needle)) ||
+    (folded.koTitle !== "" && folded.koTitle.includes(needle)) ||
+    folded.koTerms.some((term) => term.includes(needle))
+  ) {
+    return 1;
+  }
+  if (needle.length < minText) return null;
   folded.text ??= fold(entry.text);
-  return folded.text.includes(needle) ? 2 : null;
+  if (folded.text.includes(needle)) return 2;
+  if (folded.koText === null) {
+    const korean = koreanOf(entry.id);
+    folded.koText = korean ? fold(korean.paragraphs.join(" ")) : "";
+  }
+  return folded.koText.includes(needle) ? 2 : null;
 }
 
 // A line that opens its own paragraph: a bullet, a numbered step ("1. Shuffle Decks", "6.3 Resolve"), or See also.

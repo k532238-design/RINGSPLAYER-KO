@@ -14,7 +14,8 @@ import { withAlphaHex } from "../../ui/tokens";
 import { SceneArt } from "../art/art";
 import { usePalette } from "../kit/palette-hook";
 import { RuleBody } from "./detail";
-import { glossary, glossaryEntry, searchGlossary } from "./glossary";
+import { glossary, glossaryEntry, glossaryIn, glossarySource, ruleTitle, searchGlossary } from "./glossary";
+import { useLanguage } from "../../ui/i18n/index.ts";
 import { capWidth } from "../../ui/size-class";
 import { useUiScale } from "../../ui/ui-scale";
 import { useSizeClass } from "../../ui/use-size-class";
@@ -106,11 +107,15 @@ function Books({ cover }: { cover: string }) {
 export function RulesView({ header, books, testID }: { header: ReactNode; books: boolean; testID: string }) {
   const { size, s } = useSizeClass();
   const router = useRouter();
+  const language = useLanguage();
   const [search, setSearch] = useState("");
   const [picked, setPicked] = useState<string | null>(null);
   // The field shows each keystroke at once; the results catch up when React has time, so typing never waits on the search.
   const query = useDeferredValue(search);
-  const visible = useMemo(() => searchGlossary(glossary(), query), [query]);
+  // 4.0단계: in Korean the list is in 가나다 order by Korean title and shows Korean titles and source labels; the same
+  // entries are found by a Korean or an English query either way.
+  const rows = useMemo(() => glossaryIn(glossary(), language), [language]);
+  const visible = useMemo(() => searchGlossary(rows, query), [rows, query]);
   const expanded = size === "expanded";
   const cover = size === "medium" ? "min-w-[22%] max-w-[25%] flex-1" : "min-w-[45%] max-w-[50%] flex-1";
   const entry = picked ? glossaryEntry(picked) : null;
@@ -120,7 +125,8 @@ export function RulesView({ header, books, testID }: { header: ReactNode; books:
   const reveal = useEffectEvent((id: string) => {
     const at = visible.findIndex((item) => item.id === id);
     if (at >= 0) void listRef.current?.scrollToIndex({ index: at, animated: true });
-    const title = glossaryEntry(id)?.title;
+    const found = glossaryEntry(id);
+    const title = found ? ruleTitle(found, language) : null;
     if (title) announce(title);
   });
   useEffect(() => {
@@ -163,8 +169,8 @@ export function RulesView({ header, books, testID }: { header: ReactNode; books:
         renderItem={({ item }) => (
           <ListRow
             testID={`rule-${item.id}`}
-            label={item.title}
-            detail={item.source}
+            label={ruleTitle(item, language)}
+            detail={glossarySource(item, language)}
             selected={expanded ? item.id === picked : undefined}
             onPress={expanded ? () => setPicked(item.id) : () => router.push({ pathname: "/rule/[id]", params: { id: item.id } })}
           />

@@ -5,9 +5,10 @@ import { View } from "react-native";
 
 import { CardTextView } from "../../play/cards/card-text-view";
 import { Text } from "../../ui/text";
+import { useLanguage } from "../../ui/i18n/index.ts";
 import { useUiScale } from "../../ui/ui-scale";
 import { Eyebrow, Label, ScreenTitle, SecondaryButton, ToggleChip } from "../kit/chrome";
-import { bookPage, glossary, paragraphs, seeAlso, type GlossaryEntry } from "./glossary";
+import { bookPage, glossary, glossarySource, ruleParagraphs, ruleTitle, seeAlsoIn, type GlossaryEntry } from "./glossary";
 
 /**
  * One rule: where it is printed, its title, Open in book when the app carries the book, its text, and See also as chips. `reading`
@@ -16,16 +17,19 @@ import { bookPage, glossary, paragraphs, seeAlso, type GlossaryEntry } from "./g
 export function RuleBody({ entry, onSeeAlso, reading = false }: { entry: GlossaryEntry; onSeeAlso: (id: string) => void; reading?: boolean }) {
   const router = useRouter();
   const s = useUiScale();
-  const body = paragraphs(entry).filter((paragraph) => !paragraph.startsWith("See also:"));
-  const links = seeAlso(entry, glossary());
+  const language = useLanguage();
+  const body = ruleParagraphs(entry, language);
+  const links = seeAlsoIn(entry, glossary(), language);
   const book = bookPage(entry);
+  const titleText = ruleTitle(entry, language);
+  const source = glossarySource(entry, language);
 
   const title = reading ? (
     <Text accessibilityRole="header" className="font-display text-bone" style={{ fontSize: 38 * s, lineHeight: 44 * s }}>
-      {entry.title}
+      {titleText}
     </Text>
   ) : (
-    <ScreenTitle size="title">{entry.title}</ScreenTitle>
+    <ScreenTitle size="title">{titleText}</ScreenTitle>
   );
   // A rule from a book the app carries opens the reader on its page; Close comes back here.
   const openBook = book ? (
@@ -63,7 +67,7 @@ export function RuleBody({ entry, onSeeAlso, reading = false }: { entry: Glossar
       <View className="pb-safe">
         <View className="gap-5">
           <View className="gap-1">
-            <Eyebrow>{entry.source}</Eyebrow>
+            <Eyebrow>{source}</Eyebrow>
             {title}
             {openBook}
           </View>
@@ -76,7 +80,7 @@ export function RuleBody({ entry, onSeeAlso, reading = false }: { entry: Glossar
   return (
     <View className="gap-4 pb-safe">
       <View className="gap-1">
-        <Eyebrow>{entry.source}</Eyebrow>
+        <Eyebrow>{source}</Eyebrow>
         {title}
         {openBook}
       </View>

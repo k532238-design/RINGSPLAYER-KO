@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 
 import { traitTokens } from "../../catalog/deck-save";
+import { traitKo } from "../../ui/i18n/cards";
 import { useReduceMotion } from "../../ui/motion-run";
 import { PaperSheet, PrimaryButton, SettingSwitch, TextButton, sphereWord } from "../kit/chrome";
 import { SheetModal } from "../kit/sheet-modal";
@@ -94,11 +95,11 @@ export function PoolFilterSheet({
           />
         ) : chooser === "trait" ? (
           <OptionList
-            rows={traitChooserRows(traits)}
+            rows={traitChooserRows(traits).map((row) => (row.key === "any" ? row : { ...row, label: traitKo(row.key) }))}
             listHeight={listHeight}
             onBack={() => setChooser(null)}
             onPick={(row) => {
-              onChange({ ...filter, trait: row.key === "any" ? null : row.label });
+              onChange({ ...filter, trait: row.key === "any" ? null : row.key });
               setChooser(null);
             }}
           />
@@ -219,7 +220,7 @@ function FilterBody({
       </View>
       <View className="mt-1" />
       <OptionRow opens label="Pack or cycle" detail={packDetail(filter, groups)} onPress={() => onChoose("pack")} />
-      <OptionRow opens label="Trait" detail={filter.trait ?? "Any"} onPress={() => onChoose("trait")} />
+      <OptionRow opens label="Trait" detail={filter.trait ? traitKo(filter.trait) : "Any"} onPress={() => onChoose("trait")} />
       {POOL_STATS.map((stat) => (
         <OptionRow key={stat.key} testID={`pool-stat-${stat.key}`} opens label={stat.label} stat={stat.key} detail={rangeWords(filter.stats[stat.key])} onPress={() => onChoose(stat.key)} />
       ))}

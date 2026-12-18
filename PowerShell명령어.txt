@@ -1,0 +1,119 @@
+반딱(ringsplayer) 한국어 통합 패치 4.0단계 — PowerShell 명령어 모음
+============================================================
+
+아래 명령은 Windows PowerShell에서 복사·붙여넣기로 실행할 수 있습니다.
+맨 처음 두 줄의 경로($zip, $repo)만 본인 PC에 맞게 고치세요.
+
+------------------------------------------------------------
+[1] 경로 지정 (여기만 수정)
+------------------------------------------------------------
+$zip  = "$env:USERPROFILE\Downloads\ringsplayer_ko_stage4_0_win.zip"
+$repo = "C:\Users\$env:USERNAME\ringsplayer-ko"
+
+------------------------------------------------------------
+[2] ZIP 압축 풀기 (저장소 폴더에 덮어쓰기)
+------------------------------------------------------------
+# 저장소 폴더로 이동
+Set-Location $repo
+
+# 압축 파일 확인 (안에 파일 목록 보기)
+tar -tf $zip
+
+# 덮어쓰기 압축 해제 (기존 파일은 덮어씁니다. .git 폴더는 지우지 마세요)
+Expand-Archive -Path $zip -DestinationPath $repo -Force
+
+# 압축 해제 후 변경 상태 확인
+git status --short
+
+------------------------------------------------------------
+[3] git add / commit / push — 한 줄 명령
+------------------------------------------------------------
+Set-Location $repo; git add -A; git commit -m "반딱 4.0: 규칙 탭 용어집 507개 한글화, 한글·영문 검색"; git push
+
+# (참고) 커밋 메시지를 바꾸고 싶으면 위 마지막 "..." 안의 글자만 바꾸면 됩니다.
+
+------------------------------------------------------------
+[4] .git/index.lock 등 자물쇠 파일이 걸렸을 때 해결
+------------------------------------------------------------
+# git 명령이 "Unable to create '.git/index.lock': File exists." 같은 오류를 낼 때:
+Set-Location $repo
+if (Test-Path .git\index.lock) { Remove-Item .git\index.lock -Force }
+
+# 다른 잠금 파일이 남아 있는지 확인
+Get-ChildItem .git -Filter *.lock -Recurse -ErrorAction SilentlyContinue
+
+# 실행 중인 git 프로세스가 있으면 종료 (잠금이 풀리지 않을 때)
+Get-Process git -ErrorAction SilentlyContinue | Stop-Process -Force
+
+# 그 뒤 다시 add / commit / push
+git add -A; git commit -m "반딱 4.0: 규칙 탭 용어집 507개 한글화, 한글·영문 검색"; git push
+
+------------------------------------------------------------
+[5] 자주 나는 오류 해결
+------------------------------------------------------------
+# push가 거부됐을 때 ("rejected ... fetch first" / "non-fast-forward"):
+git pull --rebase origin main
+git push
+
+# "no changes added to commit" / commit할 내용이 없다고 할 때: 이미 반영된 상태이니 그냥 push만
+git status --short
+git push
+
+# 커밋 작성자 정보가 없다고 할 때 (본인 GitHub 정보로 한 번만 설정):
+git config user.name "본인 이름"
+git config user.email "본인이메일@example.com"
+
+# 원격 주소가 다른 저장소를 가리킬 때(확인 후 필요하면 바꾸기):
+git remote -v
+# git remote set-url origin https://github.com/<내아이디>/<저장소명>.git
+
+# 현재 브랜치와 원격 확인
+git branch --show-current
+git log --oneline -3
+
+------------------------------------------------------------
+[6] 압축 해제 미리 확인 / 임시 폴더에만 풀어 보기
+------------------------------------------------------------
+# 압축 내용을 빈 임시 폴더에 먼저 풀어 보고 싶을 때:
+$tmp = "$env:TEMP\ringsplayer_ko_stage4_0_check"
+Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+Expand-Archive -Path $zip -DestinationPath $tmp -Force
+Get-ChildItem $tmp | Select-Object Name
+
+# 아까운 파일 정리
+Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+
+------------------------------------------------------------
+[7] 참고: GitHub Actions(ios-ko-ipa)로 .ipa 받기
+------------------------------------------------------------
+1) push 후 GitHub 웹 > 내 저장소 > Actions 탭 > 왼쪽에서 "ios-ko-ipa" 선택
+2) "Run workflow" 클릭 > Branch: main > version: 예) 0.4.0 > "Run workflow" 클릭
+3) 완료되면 실행 페이지 맨 아래 Artifacts의 "ios-ko" ZIP 다운로드
+   (안에 middle-earth-player-ko.ipa, .sha256 파일 / 14일 보관)
+4) PC에서 Sideloadly 실행 > 아이폰 연결 > .ipa 끌어다 놓기 > Apple ID 입력 > Start
+5) 아이폰: 설정 > 일반 > VPN 및 기기 관리 > 개발자 앱 신뢰
+
+------------------------------------------------------------
+[8] 참고: PC에서 실행하기 (웹 / PC 데스크톱 앱)
+------------------------------------------------------------
+# 공통 준비 (처음 한 번): Node.js 22.18 이상 + pnpm
+node -v
+corepack enable
+pnpm -v
+
+Set-Location $repo
+pnpm install
+
+# (A) 브라우저(웹)로 바로 실행 → 터미널에 나온 주소(보통 http://localhost:8081)를 브라우저에서 열기
+pnpm web
+
+# (B) PC 데스크톱 앱 개발 실행 (Electron 창)
+pnpm desktop dev
+
+# (C) PC 데스크톱 앱 빌드 → 패키징 (결과: desktop\out\)
+pnpm desktop build
+$env:APP_VERSION = "0.4.0"   # 선택: 버전 지정
+pnpm desktop pack
+Get-ChildItem .\desktop\out
+
+# 자세한 설명은 저장소 루트의 PC_실행법.txt, desktop_설명서.txt 참고

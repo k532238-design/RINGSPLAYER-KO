@@ -1,6 +1,7 @@
 // The card search: a query is words (a "quoted phrase" stays one), and every word must hit a field of the card. The ranking is
 // exact name, name prefix, a word of the name, trait / type / sphere, the card text, then a one-letter slip in a name word.
 import { traitTokens } from "../../catalog/deck-save";
+import { koCard } from "../../ui/i18n/cards.ts";
 import { CARD_NAME_KO, t } from "../../ui/i18n/index.ts";
 
 import { searchFold, SLIP_MIN, withinOneEdit } from "../kit/fold";
@@ -33,12 +34,17 @@ export function searchIndexOf(row: SearchRow): SearchIndex {
   let found = indexes.get(row);
   if (!found) {
     const name = searchFold(row.name);
+    // Korean mode: the Korean name, traits and text of a translated player card are searchable beside the English ones, so
+    // "아라곤" and "Aragorn" both find Aragorn, and a Korean trait or phrase of the card text finds it too. A card without
+    // Korean data (an encounter card, a quest) stays English-only.
+    const ko = row.code ? koCard(row.code) : undefined;
+    const koText = ko ? [ko.text, ko.shadowText ?? "", ko.backText ?? ""].join(" ") : "";
     found = {
       name,
       nameKo: searchFold((row.code ? CARD_NAME_KO[row.code] : undefined) ?? ""),
       nameWords: name.split(" "),
-      tags: searchFold([...traitTokens(row.traits), row.typeName ?? "", row.sphereName ?? "", row.typeName ? t(row.typeName, undefined, "ko") : "", row.sphereName ? t(row.sphereName, undefined, "ko") : ""].join(" ")),
-      text: searchFold(row.errata ?? row.text ?? ""),
+      tags: searchFold([...traitTokens(row.traits), ...(ko?.traits ?? []), row.typeName ?? "", row.sphereName ?? "", row.typeName ? t(row.typeName, undefined, "ko") : "", row.sphereName ? t(row.sphereName, undefined, "ko") : ""].join(" ")),
+      text: searchFold([row.errata ?? row.text ?? "", koText].join(" ")),
     };
     indexes.set(row, found);
   }

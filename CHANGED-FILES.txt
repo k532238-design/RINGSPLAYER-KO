@@ -1,36 +1,99 @@
-.github/workflows/ios-ko-ipa.yml
-app.json
-assets/fonts/Pretendard-Bold.ttf
-assets/fonts/Pretendard-LICENSE.txt
-assets/fonts/Pretendard-Regular.ttf
-assets/fonts/Pretendard-SemiBold.ttf
-global.css
-package.json
-public/fonts/Pretendard-Bold.ttf
-public/fonts/Pretendard-Regular.ttf
-public/fonts/Pretendard-SemiBold.ttf
-scripts/check-i18n.mjs
-scripts/checks/web-copies.test.ts
-src/play/canvas/avatars/avatar-fonts.native.ts
-src/play/canvas/table-fonts.native.ts
-src/play/choice/dock/armed-room.ts
-src/play/choice/dock/fit.ts
-src/screens/feats/share/card-assets.ts
-src/screens/feats/share/card-skia.ts
-src/screens/kit/chrome-buttons.tsx
-src/screens/online/signals/chip-place.ts
-src/screens/pool/card-search.ts
-src/screens/settings/home.canvaskit.tsx
-src/screens/settings/home.tsx
-src/ui/announce.ts
-src/ui/buttons.tsx
-src/ui/i18n/index.test.ts
-src/ui/i18n/index.ts
-src/ui/i18n/ko/glossary.json
-src/ui/i18n/ko/rules.json
-src/ui/i18n/ko/ui.json
-src/ui/segmented.tsx
-src/ui/table-settings.ts
-src/ui/text.tsx
-src/ui/web/text.canvaskit.tsx
-tailwind.config.js
+반딱(ringsplayer) 한국어 통합 패치 4.0단계 — 원본 스냅샷 대비 추가·변경 파일 목록 (1.0~4.0 전체 누적)
+기준: work/middle-earth-player (원본) → work/middle-earth-player-ko15
+
+■ 4.0단계 신규·변경 (이번 단계)
+  src/ui/i18n/ko/rules-glossary.json
+  src/screens/rules/glossary.ts
+  src/screens/rules/view.tsx
+  src/screens/rules/detail.tsx
+  src/screens/rules/glossary.test.ts
+  src/ui/i18n/index.test.ts
+  scripts/check-i18n.mjs
+  README-KO-STAGE4_0.txt
+  PC_실행법.txt
+  desktop_설명서.txt
+  설치법.txt
+  PowerShell명령어.txt
+  CHANGED-FILES.txt
+
+■ 추가된 파일 (34개)
+  .github/workflows/ios-ko-ipa.yml
+  CHANGED-FILES.txt
+  PC_실행법.txt
+  PowerShell명령어.txt
+  README-KO-STAGE1_5.txt
+  README-KO-STAGE2_0.txt
+  README-KO-STAGE3_0.txt
+  README-KO-STAGE3_5.txt
+  README-KO-STAGE4_0.txt
+  assets/fonts/Pretendard-Bold.ttf
+  assets/fonts/Pretendard-LICENSE.txt
+  assets/fonts/Pretendard-Regular.ttf
+  assets/fonts/Pretendard-SemiBold.ttf
+  desktop_설명서.txt
+  public/fonts/Pretendard-Bold.ttf
+  public/fonts/Pretendard-Regular.ttf
+  public/fonts/Pretendard-SemiBold.ttf
+  scripts/check-i18n.mjs
+  src/ui/i18n/cards.ts
+  src/ui/i18n/index.test.ts
+  src/ui/i18n/index.ts
+  src/ui/i18n/ko/cards/other-cards-reverse.json
+  src/ui/i18n/ko/cards/other-cards.json
+  src/ui/i18n/ko/cards/player-cards-reverse.json
+  src/ui/i18n/ko/cards/player-cards.json
+  src/ui/i18n/ko/cards/traits.json
+  src/ui/i18n/ko/glossary.json
+  src/ui/i18n/ko/names.json
+  src/ui/i18n/ko/play.json
+  src/ui/i18n/ko/rules-glossary.json
+  src/ui/i18n/ko/rules.json
+  src/ui/i18n/ko/ui.json
+  src/ui/update/fork.ts
+  설치법.txt
+
+■ 변경된 파일 (41개)
+  app.json
+  global.css
+  package.json
+  scripts/checks/web-copies.test.ts
+  src/play/canvas/avatars/avatar-fonts.native.ts
+  src/play/canvas/table-fonts.native.ts
+  src/play/cards/card-text-view.tsx
+  src/play/choice/dock/armed-room.ts
+  src/play/choice/dock/fit.ts
+  src/play/chrome/setting-row.canvaskit.tsx
+  src/play/chrome/setting-row.tsx
+  src/screens/deck/filter-sheet.tsx
+  src/screens/feats/share/card-assets.ts
+  src/screens/feats/share/card-skia.ts
+  src/screens/kit/chrome-buttons.tsx
+  src/screens/online/signals/chip-place.ts
+  src/screens/pool/card-detail.tsx
+  src/screens/pool/card-search.test.ts
+  src/screens/pool/card-search.ts
+  src/screens/pool/card-side.tsx
+  src/screens/pool/filter-sheet.tsx
+  src/screens/pool/list-preview.tsx
+  src/screens/routes/_layout.tsx
+  src/screens/rules/detail.tsx
+  src/screens/rules/glossary.test.ts
+  src/screens/rules/glossary.ts
+  src/screens/rules/view.tsx
+  src/screens/settings/home.canvaskit.tsx
+  src/screens/settings/home.tsx
+  src/screens/settings/updates-page.tsx
+  src/screens/table/card-lookups.ts
+  src/screens/update/offer.ts
+  src/screens/update/shown-offer.ts
+  src/screens/update/words.ts
+  src/ui/announce.ts
+  src/ui/buttons.tsx
+  src/ui/segmented.tsx
+  src/ui/table-settings.ts
+  src/ui/text.tsx
+  src/ui/web/text.canvaskit.tsx
+  tailwind.config.js
+
+※ data/ 아래 원본 JSON·MD 는 수정·추가 없음 (목록에 없음).
+※ public/fonts/Pretendard-*.ttf, assets/fonts/Pretendard-*.ttf 는 실제 TTF 바이너리.

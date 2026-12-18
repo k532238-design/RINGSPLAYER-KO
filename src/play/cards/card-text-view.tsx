@@ -5,6 +5,8 @@ import { View } from "react-native";
 import { cardTextParagraphs, type TextRun } from "./card-text.ts";
 import { GameIcon } from "../../ui/game-icon.tsx";
 import { SPHERE_TINT } from "../../ui/icon-map.ts";
+import { cardReverseLookup } from "../../ui/i18n/cards.ts";
+import { useLanguage } from "../../ui/i18n/index.ts";
 import type { TableToken } from "../../ui/tokens.ts";
 import { useUiScale } from "../../ui/ui-scale.ts";
 import { Text } from "../../ui/text.tsx";
@@ -28,7 +30,12 @@ function Run({ run, icon }: { run: TextRun; icon: TableToken }) {
 // `reading` sets the text larger, 18 on 28, for a rule read in a tablet's reading pane.
 export function CardTextView({ text, tone = "night", testID, reading = false }: { text: string | null | undefined; tone?: keyof typeof TONES; testID?: string; reading?: boolean }) {
   const s = useUiScale();
-  const paragraphs = cardTextParagraphs(text);
+  const language = useLanguage();
+  // Korean mode: a player card's English printed text is swapped for its Korean text (ko/cards) before it is split into
+  // styled runs; a string the card data does not know (errata, a rule's own words, an encounter card) stays as it is and
+  // each run's Text translates it through the dictionary, then falls back to English as printed.
+  const source = text && language === "ko" ? (cardReverseLookup(text) ?? text) : text;
+  const paragraphs = cardTextParagraphs(source);
   if (paragraphs.length === 0) return null;
   const colors = TONES[tone];
   return (

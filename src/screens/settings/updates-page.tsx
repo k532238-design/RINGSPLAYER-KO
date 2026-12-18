@@ -10,12 +10,13 @@ import { SettingRow } from "../../play/chrome/setting-row";
 import type { TableSettings } from "../../ui/table-settings";
 import { useUiScale } from "../../ui/ui-scale";
 import { installStore } from "../../ui/update/install";
+import { RELEASE_UPDATES_DISABLED } from "../../ui/update/fork";
 import { checksFor, manualLine, offerLinkLabel, OFFER_LINK_HINT, updateStore } from "../../ui/update/offer";
 import { checkNow } from "../update/check";
 import { useShownOffer } from "../update/shown-offer";
 import { APP_VERSION } from "../update/offer";
 import { checkInstallNow, installReady } from "../update/run";
-import { UPDATES_CHECK_NOW, UPDATES_CHECK_NOW_HINT, UPDATES_INSTALL, UPDATES_INSTALL_HINT, UPDATES_READY_LINE, UPDATES_READY_LINE_WEB, UPDATES_READY_TITLE, UPDATES_VERSION } from "../update/words";
+import { UPDATES_CHECK_NOW, UPDATES_CHECK_NOW_HINT, UPDATES_FORK_OFF, UPDATES_INSTALL, UPDATES_INSTALL_HINT, UPDATES_READY_LINE, UPDATES_READY_LINE_WEB, UPDATES_READY_TITLE, UPDATES_VERSION } from "../update/words";
 import { openReleasePage } from "./links";
 import { updatesLine } from "./updates-view";
 
@@ -33,15 +34,15 @@ export function UpdatesPage({ settings, onChange }: { settings: TableSettings; o
   const manual = useStore(updateStore, (state) => state.manual);
   const checkedAt = useStore(updateStore, (state) => state.stored.checkedAt);
   const offer = useShownOffer();
-  const checks = checksFor(APP_VERSION);
-  const line = updatesLine({ install: { phase, inApp, answeredAt }, manual, offer, checks, checkedAt, now });
+  const checks = !RELEASE_UPDATES_DISABLED && checksFor(APP_VERSION);
+  const line = RELEASE_UPDATES_DISABLED ? UPDATES_FORK_OFF : updatesLine({ install: { phase, inApp, answeredAt }, manual, offer, checks, checkedAt, now });
   const canAsk = inApp || checks;
   const asking = phase === "checking" || phase === "downloading" || manual === "checking";
   // A release found on GitHub that this build cannot reach by itself keeps a link to its page; a failure of the release check says so under the version.
   const failed = manual === "failed" ? manualLine(manual, offer, checks) : null;
   return (
     <View testID="app-settings-page-updates" style={{ gap: 4 * s }}>
-      <SettingRow id="checkUpdates" settings={settings} onChange={onChange} always={[]} testPrefix="app-settings" />
+      {RELEASE_UPDATES_DISABLED ? null : <SettingRow id="checkUpdates" settings={settings} onChange={onChange} always={[]} testPrefix="app-settings" />}
       {phase === "ready" ? (
         <Panel testID="app-settings-update-ready" className="mt-2 flex-row items-center justify-between gap-3">
           <View className="min-w-0 flex-1">

@@ -29,6 +29,7 @@ import { useIsTablet } from "../../ui/use-size-class";
 import { PicturesReady } from "../../ui/showcase/pictures-ready";
 import { SplashGlow } from "../kit/splash-glow";
 import { startUpdateChecks } from "../update/check";
+import { RELEASE_UPDATES_DISABLED } from "../../ui/update/fork";
 import { startInstaller } from "../update/installer";
 import { UpdateReturn } from "../update/return-mount";
 import { SatDownFrame } from "../online/sat-down/frame";
@@ -198,7 +199,7 @@ export default function RootLayout() {
 
   // The update check (src/screens/update/check.ts): the stored offer at once, then a request only when one is due, a few seconds after opening.
   useEffect(() => {
-    if (!databases) return;
+    if (!databases || RELEASE_UPDATES_DISABLED) return;
     return startUpdateChecks(databases.user, { current: APP_VERSION, warn: (message) => console.warn(message) });
   }, [databases]);
 

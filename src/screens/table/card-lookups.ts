@@ -5,6 +5,8 @@ import { nameOfCard, pictureCode } from "../../play/canvas/picture-key";
 import { ledgerLine } from "../../play/cards/ledger";
 import { notAppliedCodes } from "../../play/cards/not-applied";
 import { shownName } from "../../play/cards/shown-name";
+import { cardNameKo } from "../../ui/i18n/cards";
+import { useLanguage } from "../../ui/i18n/index.ts";
 import type { SheetNames } from "../../play/choice/sheet-types";
 import { revealFacts as factsOfReveal } from "../../play/store/reveal-words";
 import type { TableStore } from "../../play/store/store";
@@ -44,8 +46,17 @@ export function pictureAt(key: string, revision: number, exact: boolean): Pictur
 }
 
 export function useCardLookups(session: OpenedTable, store: TableStore) {
+  const language = useLanguage();
   // By picture key: a fallen hero (`<code>~enemy`) keeps the hero's name, and a Lost Island lying on its Lost Island side shows that name, never the location it turns out to be (src/play/cards/shown-name.ts).
-  const nameOf = useCallback((key: string) => shownName(key, session.world.cards.get(pictureCode(key))), [session]);
+  // Korean mode shows a translated player card's Korean name; a card without Korean data (an encounter card, a quest) keeps its English name.
+  const nameOf = useCallback(
+    (key: string) => {
+      const code = pictureCode(key);
+      const name = shownName(key, session.world.cards.get(code));
+      return language === "ko" ? cardNameKo(code, name) : name;
+    },
+    [session, language],
+  );
   const sphereOf = useCallback((code: string) => (session.world.cards.get(code) ?? session.world.cards.get(pictureCode(code)))?.sphere ?? null, [session]);
   // A Lost Island lying on its Lost Island side is drawn from its own picture only.
   const lostIsland = useCallback((key: string) => key !== pictureCode(key) && session.world.cards.get(pictureCode(key))?.keywords.uncharted === true, [session]);

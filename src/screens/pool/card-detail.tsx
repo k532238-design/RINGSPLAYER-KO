@@ -20,6 +20,8 @@ import { usePalette } from "../kit/palette-hook";
 import { cardCorner } from "../../ui/card-corner";
 import { CardTextView } from "../../play/cards/card-text-view";
 import { traitLine } from "../../play/cards/card-text";
+import { traitsLineKo } from "../../ui/i18n/cards";
+import { useLanguage } from "../../ui/i18n/index.ts";
 import { GameIcon } from "../../ui/game-icon";
 import { SPHERE_TINT, sphereIcon, typeIcon, type IconName } from "../../ui/icon-map";
 import { notApplied, type NotApplied } from "../../play/cards/not-applied";
@@ -186,9 +188,10 @@ function Stat({ label, value, icon }: { label: string; value: string; icon: Icon
 export function CardName({ row, size = 28 }: { row: CardRow; size?: number }) {
   const s = useUiScale();
   const shadow = useTitleShadow();
+  const language = useLanguage();
   const type = typeIcon(row.typeCode);
   const sphere = row.sphereName || type ? sphereWord(row.sphereName) : null;
-  const traits = traitLine(row.traits);
+  const traits = language === "ko" ? (traitsLineKo(row.traits) ?? traitLine(row.traits)) : traitLine(row.traits);
   const mark = sphereIcon(row.sphereCode);
   return (
     <View className="items-center">

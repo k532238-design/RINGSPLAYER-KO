@@ -14,6 +14,7 @@ import { contractSides } from "../../play/cards/contract-sides";
 import type { PictureSource } from "../../play/canvas/table-canvas-types";
 import { useDatabases } from "../data/databases";
 import { hasSideB, sideBText } from "./card-back";
+import { cardSideTextKo } from "../../ui/i18n/cards";
 
 import { shownCardImage } from "../images/policy";
 import { remotePictureUrl } from "../images/remote";
@@ -45,8 +46,9 @@ function previewSides(catalog: ReturnType<typeof useDatabases>["catalog"], sides
     const back = entry.side === "B";
     const source = back ? pictureNow(`${entry.code}.B`, row.backImagesrc) : pictureNow(entry.code, row.imagesrc);
     const contract = contractSides(row.typeCode, row.text);
-    // Side B shows its own lines or none, never side A's.
-    const text = back ? sideBText(row) : (contract?.A ?? row.text ?? null);
+    // Side B shows its own lines or none, never side A's. A translated player card uses its own Korean side text.
+    const koText = cardSideTextKo(entry.code, entry.side);
+    const text = koText ?? (back ? sideBText(row) : (contract?.A ?? row.text ?? null));
     const role = entry.label ?? (back || hasSideB(row) ? `Side ${entry.side}` : null);
     // Side B takes the title it prints where it has its own (the Storm the Castle stages).
     return [{ code: entry.code, name: (back ? row.backName : null) ?? row.name, source, landscape: row.typeCode === "quest", text, ...(role ? { role } : {}) }];
@@ -73,7 +75,8 @@ export function useListPreview(options?: { details?: boolean }) {
       const contract = contractSides(row?.typeCode, row?.text);
       const twoSided = row != null && hasSideB(row);
       // A two-sided card keeps the picture its row already shows on side A, and reads side B on the tap.
-      setCard({ code, name, source, landscape: row?.typeCode === "quest", text: contract?.A ?? row?.text ?? null, ...(twoSided ? { role: "Side A" } : {}) });
+      const koText = cardSideTextKo(code, "A");
+      setCard({ code, name, source, landscape: row?.typeCode === "quest", text: koText ?? contract?.A ?? row?.text ?? null, ...(twoSided ? { role: "Side A" } : {}) });
       setRelated(twoSided ? previewSides(catalog, [{ code, side: "B" }]) : []);
     },
     [catalog],
