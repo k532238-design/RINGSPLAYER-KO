@@ -196,3 +196,35 @@ describe("rules glossary Korean data (4.0단계)", () => {
     }
   });
 });
+
+describe("누락 문구 보완 패치 (5.0단계)", () => {
+  it("읽기: 단계 표시와 완료까지 필요한 퀘스트 포인트가 문장 단위로 번역된다", () => {
+    expect(translateText("Stage 1 of 3", "ko")).toBe("3단계 중 1단계");
+    expect(translateText("Player 2 · Stage 3 of 4", "ko")).toBe("플레이어 2 · 4단계 중 3단계");
+    expect(translateText("Back to stage 2 of 3", "ko")).toBe("3단계 중 2단계로 복귀");
+    expect(translateText("8 quest points to complete it", "ko")).toBe("완료하려면 퀘스트 포인트 8이 필요합니다");
+    expect(translateText("1 quest point to complete it", "ko")).toBe("완료하려면 퀘스트 포인트 1이 필요합니다");
+  });
+
+  it("읽기: 퀘스트 진행 화면의 버튼이 번역된다", () => {
+    expect(t("Begin", undefined, "ko")).toBe("시작");
+    expect(t("Continue", undefined, "ko")).toBe("계속");
+    expect(t("Progress", undefined, "ko")).toBe("진행");
+  });
+
+  it("읽기: 프리빌트 덱 이름과 'In N decks' 행이 번역된다", () => {
+    expect(t("Leadership Deck", undefined, "ko")).toBe("리더십 덱");
+    expect(t("Stealth and Steadfastness", undefined, "ko")).toBe("은밀함과 굳건함");
+    expect(t("Wisdom and Wizardry", undefined, "ko")).toBe("지혜와 마법");
+    expect(t("In {0} decks · {1}", [3, "리더십 덱, 은밀함과 굳건함, 지혜와 마법"], "ko")).toBe(
+      "덱 3개에 포함 · 리더십 덱, 은밀함과 굳건함, 지혜와 마법",
+    );
+  });
+
+  it("보호: 짧은 조각 패턴이 문장을 삼키지 않는다", () => {
+    expect(translateText("No connection. Try again.", "ko")).toBe("연결이 없습니다. 다시 시도하세요.");
+    expect(t("The players lose when the tower holds four tokens", undefined, "ko")).toBe(
+      "The players lose when the tower holds four tokens",
+    );
+  });
+});

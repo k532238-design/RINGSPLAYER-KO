@@ -7,7 +7,7 @@ import { bookletName, type BookletId } from "../booklets/books";
 import { fold } from "../kit/fold";
 import { KEYWORD_RULES, LOCAL_RULE, type KeywordKey } from "../../play/cards/keyword-rules";
 import type { RuleTip } from "../../play/cards/keyword-tip-types";
-import { currentLanguage, type Language } from "../../ui/i18n/index.ts";
+import { currentLanguage, translateText, type Language } from "../../ui/i18n/index.ts";
 import koreanRules from "../../ui/i18n/ko/rules-glossary.json";
 
 export type GlossaryEntry = RuleEntry & { source: string };
@@ -197,17 +197,37 @@ export function scenarioRuleDoc(scenarioId: string, bookletId: string | undefine
  * Rules tab can open it (a span of a document the glossary does not list cannot).
  */
 export function ruleTip(id: string): RuleTip | null {
-  // A keyword no rules span defines (Burn X) carries its own definition (play/cards/keyword-rules.ts).
+  const language = currentLanguage();
+  // A keyword no rules span defines (Burn X) carries its own definition (play/cards/keyword-rules.ts). The source line
+  // and the paragraphs go through the dictionary (ko/ui.json) on the screen, as the English ones do.
   if (id.startsWith(LOCAL_RULE)) {
     const own = KEYWORD_RULES[id.slice(LOCAL_RULE.length) as KeywordKey]?.text;
-    return own ? { paragraphs: own.paragraphs, source: own.source, openable: false } : null;
+    if (!own) return null;
+    if (language === "ko") {
+      return { paragraphs: own.paragraphs.map((paragraph) => translateText(paragraph, "ko")), source: own.source, openable: false };
+    }
+    return { paragraphs: own.paragraphs, source: own.source, openable: false };
   }
   all ??= new Map(parsedEntries().map((entry) => [entry.id, entry]));
   const entry = all.get(id);
   const source = ruleSource(id);
   if (!entry || source == null) return null;
-  return { paragraphs: paragraphs(entry).filter((line) => !line.startsWith("See also:")), source, openable: glossaryEntry(id) != null };
+  const openable = glossaryEntry(id) != null;
+  // Korean mode: the keyword bubble quotes the same Korean span the Rules tab shows (ko/rules-glossary.json). A span
+  // outside the glossary (a scenario's own wording) falls back to the dictionary, then to its English words. The
+  // source line stays English here and the screen's Text translates it ("규칙 참조서, 17쪽").
+  if (language === "ko") {
+    const korean = koreanOf(id);
+    if (korean) return { paragraphs: [...korean.paragraphs], source, openable };
+    return {
+      paragraphs: ruleParagraphs(entry, "ko").map((paragraph) => translateText(paragraph, "ko")),
+      source,
+      openable,
+    };
+  }
+  return { paragraphs: paragraphs(entry).filter((line) => !line.startsWith("See also:")), source, openable };
 }
+
 
 export function glossaryEntry(id: string): GlossaryEntry | null {
   return glossaryBook().byId.get(id) ?? null;

@@ -43,7 +43,7 @@ function Paragraph({ row }: { row: PrintedRow }) {
         {/[?!]$/.test(row.name) ? row.name : `${row.name}:`}
       </Text>
       {" "}
-      {textParts(row.text).map((part, at) => (part.kind === "text" ? part.text : <GameIcon key={at} name={part.name} size={14 * s} tint="ink" label={part.word} />))}
+      {textParts(row.text).map((part, at) => (part.kind === "text" ? part.text : <GameIcon key={at} name={part.name} size={14 * s} tint="ink" label={part.word} inline />))}
     </Text>
   );
 }

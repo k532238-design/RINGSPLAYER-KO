@@ -2,7 +2,7 @@
 // one-colour vector is tinted with a design-system token; the token-art PNGs keep their printed colours. An icon always
 // sits beside its word or carries an accessibility label, so a text assertion still reads the word.
 import { Image } from "expo-image";
-import { View } from "react-native";
+import { Platform, View, type ImageStyle } from "react-native";
 
 import { iconAspect, type IconName } from "./icon-map.ts";
 import { DECORATIVE_ALT } from "./decorative.ts";
@@ -13,9 +13,14 @@ import type { TableToken } from "./tokens.ts";
 import { useTableTokens } from "./use-table-tokens.ts";
 import { Text } from "./text.tsx";
 
-export function GameIcon({ name, size = 16, tint, label }: { name: IconName; size?: number; tint?: TableToken; label?: string }) {
+export function GameIcon({ name, size = 16, tint, label, inline = false }: { name: IconName; size?: number; tint?: TableToken; label?: string; inline?: boolean }) {
   const t = useTableTokens();
   const vector = ICONS[name].kind === "vector";
+  // An icon drawn inside a Text line (`inline`): on the web (and the desktop app) the wrapper is an inline-flex box whose
+  // bottom edge sits on the text baseline, so the whole icon hangs below the line. `vertical-align: middle` centres it on
+  // the Hangul line as the source text expects; the native inline Image already sits on the baseline. `
+  const style: ImageStyle = { width: Math.round(size * iconAspect(name)), height: size };
+  if (inline && Platform.OS === "web") Object.assign(style, { verticalAlign: "middle" });
   return (
     <Image
       source={ICON_FILES[name]}
@@ -24,7 +29,7 @@ export function GameIcon({ name, size = 16, tint, label }: { name: IconName; siz
       tintColor={vector && tint ? t[tint] : undefined}
       accessible={label != null}
       accessibilityLabel={label ?? DECORATIVE_ALT}
-      style={{ width: Math.round(size * iconAspect(name)), height: size }}
+      style={style}
     />
   );
 }

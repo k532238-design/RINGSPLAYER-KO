@@ -19,9 +19,9 @@ const TONES = {
 
 function Run({ run, icon }: { run: TextRun; icon: TableToken }) {
   const s = useUiScale();
-  // An image inline in the line's Text, on the baseline like a capital (the web dev build hangs it lower); the source
-  // already puts spaces around the bracket word.
-  if (run.kind === "icon") return <GameIcon name={run.name} size={15 * s} tint={SPHERE_TINT[run.name] ?? icon} label={run.word} />;
+  // An image inline in the line's Text, centred on the line's text: the web wrapper is an inline-flex box whose bottom
+  // edge sits on the baseline, so `inline` lifts it with vertical-align: middle on the web (game-icon.tsx).
+  if (run.kind === "icon") return <GameIcon name={run.name} size={15 * s} tint={SPHERE_TINT[run.name] ?? icon} label={run.word} inline />;
   const weight = run.bold ? "font-semibold" : "";
   const style = run.italic ? "italic" : "";
   return <Text className={`${weight} ${style}`.trim() || undefined}>{run.text}</Text>;

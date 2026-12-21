@@ -21,7 +21,7 @@ import { cardCorner } from "../../ui/card-corner";
 import { CardTextView } from "../../play/cards/card-text-view";
 import { traitLine } from "../../play/cards/card-text";
 import { traitsLineKo } from "../../ui/i18n/cards";
-import { useLanguage } from "../../ui/i18n/index.ts";
+import { t, useLanguage } from "../../ui/i18n/index.ts";
 import { GameIcon } from "../../ui/game-icon";
 import { SPHERE_TINT, sphereIcon, typeIcon, type IconName } from "../../ui/icon-map";
 import { notApplied, type NotApplied } from "../../play/cards/not-applied";
@@ -295,8 +295,9 @@ export function DeckUse({ code }: { code: string }) {
   const { user } = useDatabases();
   const router = useRouter();
   const palette = usePalette();
-  const t = useTableTokens();
+  const tkn = useTableTokens();
   const s = useUiScale();
+  const language = useLanguage();
   const names = useMemo(
     () =>
       listDecks(user)
@@ -305,12 +306,18 @@ export function DeckUse({ code }: { code: string }) {
     [user, code],
   );
   if (names.length === 0) return null;
+  // Each deck name goes through the dictionary on its own (a pre-built or starter deck has a Korean name; a deck the
+  // player named stays as written), then the whole row is one sentence: "덱 3개에 포함 · 리더십 덱, …".
+  const shown = names.map((name) => (language === "ko" ? t(name, undefined, "ko") : name));
+  const listed = shown.join(", ");
+  const label = language === "ko" ? t(names.length === 1 ? "In {0} deck · {1}" : "In {0} decks · {1}", [names.length, listed], "ko") : `In ${names.length} ${names.length === 1 ? "deck" : "decks"} · ${listed}`;
+  const spoken = language === "ko" ? t(names.length === 1 ? "In {0} deck: {1}" : "In {0} decks: {1}", [names.length, listed], "ko") : `In ${names.length} ${names.length === 1 ? "deck" : "decks"}: ${listed}`;
   return (
-    <Pressable testID="card-decks" accessibilityRole="button" accessibilityLabel={`In ${names.length} ${names.length === 1 ? "deck" : "decks"}: ${names.join(", ")}`} onPress={() => router.navigate("/decks")}>
+    <Pressable testID="card-decks" accessibilityRole="button" accessibilityLabel={spoken} onPress={() => router.navigate("/decks")}>
       {({ pressed }) => (
-        <View className="mt-4 flex-row items-center gap-3 rounded-item px-3.5" style={{ minHeight: 48 * s, ...rowSurface(pressed, t) }}>
+        <View className="mt-4 flex-row items-center gap-3 rounded-item px-3.5" style={{ minHeight: 48 * s, ...rowSurface(pressed, tkn) }}>
           <Text className="min-w-0 flex-1 text-label text-muted" numberOfLines={1}>
-            {`In ${names.length} ${names.length === 1 ? "deck" : "decks"} · ${names.join(", ")}`}
+            {label}
           </Text>
           <Chevron direction="right" color={palette.faint} size={8} />
         </View>

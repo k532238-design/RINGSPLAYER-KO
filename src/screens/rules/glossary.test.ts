@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { bookPage, glossary, glossaryEntry, glossaryIn, glossarySource, paragraphs, ruleParagraphs, ruleTip, ruleTitle, scenarioRuleDoc, searchGlossary, seeAlso, seeAlsoIn } from "./glossary.ts";
+import { KEYWORD_RULES, TIMING_RULES } from "../../play/cards/keyword-rules.ts";
+import { translateText } from "../../ui/i18n/index.ts";
 import koreanRules from "../../ui/i18n/ko/rules-glossary.json";
 
 const GLOSSARY = glossary();
@@ -131,6 +133,22 @@ describe("the rules a keyword chip quotes", () => {
     expect(ruleTip("local:burn")).toMatchObject({ source: "Quest Companion (community source)", openable: false });
     expect(ruleTip("local:nothing")).toBeNull();
     expect(ruleTip("no.such.rule")).toBeNull();
+  });
+
+  it("키워드 팝업이 규칙 참조서 본문을 한국어로 보여준다", () => {
+    const sentinel = ruleTip("rr.sentinel");
+    expect(sentinel?.paragraphs.join(" ")).toMatch(/파수꾼은 키워드 능력/);
+    expect(sentinel?.source).toBe("Rules Reference, page 15");
+    expect(ruleTip("hon.siege")?.paragraphs.join(" ")).toMatch(/공성 키워드/);
+    expect(ruleTip("alep.devoted")?.paragraphs.join(" ")).toMatch(/헌신 키워드/);
+    expect(translateText(ruleTip("local:burn")!.paragraphs[0], "ko")).toMatch(/[가-힣]/);
+    // Every keyword and timing word the table can offer quotes a Korean span.
+    for (const word of [...Object.values(KEYWORD_RULES), ...Object.values(TIMING_RULES)]) {
+      for (const id of word.rules) {
+        const tip = ruleTip(id);
+        if (tip) expect(tip.paragraphs.join(" "), id).toMatch(/[가-힣]/);
+      }
+    }
   });
 });
 

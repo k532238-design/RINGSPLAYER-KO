@@ -28,17 +28,30 @@ const NUMBER_ONLY_PATTERNS: ReadonlySet<string> = new Set(["{0} of {1}"]);
 // 3.5단계: the play dictionary also holds short fragments ("{0} card", "{0} is", "The {0}", "{0} to {1}"). Left
 // unguarded, such a fragment would swallow any longer English sentence that happens to fit it and return gibberish (a
 // whole line ending in " card" turned into "... 카드"). A fragment with only a few literal letters is meant for a short
-// fill (a card name, a count), so its captures may not carry more than three words or sixty characters each.
+// fill (a card name, a count), so each capture may not carry more than three words, forty characters, or sentence
+// punctuation (a fragment never takes a clause), and the whole source must stay short.
 const LOOSE_LITERAL_LIMIT = 12;
 const LOOSE_CAPTURE_WORDS = 3;
-const LOOSE_CAPTURE_CHARS = 60;
+const LOOSE_CAPTURE_CHARS = 40;
+const LOOSE_SOURCE_CHARS = 48;
+// A fragment whose literal words are all connectors ("{0} {1} to {2} {3}", "{0} {1} on {2}") carries no sentence of
+// its own: it may only take single words (a number, a card name) or a name the dictionary knows whole, so it cannot
+// turn an English sentence into Korean word order with English clauses left inside ("8 퀘스트 포인트에서 ...로").
+const CONNECTOR_WORDS: ReadonlySet<string> = new Set([
+  "the", "a", "an", "of", "to", "in", "on", "at", "by", "for", "from", "with", "and", "or", "is", "are", "be", "as",
+  "it", "its", "this", "that", "these", "those", "your", "their", "his", "her", "our", "my", "no", "not",
+]);
+function isConnectorPattern(en: string): boolean {
+  const words = en.replace(/\{[A-Za-z0-9_]+\}/g, " ").match(/[A-Za-z]+/g) ?? [];
+  return words.length > 0 && words.every((word) => CONNECTOR_WORDS.has(word.toLowerCase()));
+}
 
 // Source strings reach the screen with original spacing/newlines; dictionary keys are whitespace-normalized.
 const NORMALIZED: Record<string, string> = {};
 for (const [key, value] of Object.entries(DICT)) NORMALIZED[key.replace(/\s+/g, " ").trim()] = value;
 
 // Placeholder entries, longest first so a specific sentence wins over a short pattern.
-const PATTERNS: readonly { re: RegExp; ko: string; names: readonly string[]; loose: boolean }[] = Object.entries(DICT)
+const PATTERNS: readonly { re: RegExp; ko: string; names: readonly string[]; loose: boolean; connector: boolean }[] = Object.entries(DICT)
   .filter(([en, ko]) => ko !== "" && /\{[A-Za-z0-9_]+\}/.test(en))
   .sort((a, b) => b[0].length - a[0].length)
   .map(([en, ko]) => {
@@ -55,7 +68,7 @@ const PATTERNS: readonly { re: RegExp; ko: string; names: readonly string[]; loo
       })
       .join("");
     const literalLetters = (en.replace(/\{[A-Za-z0-9_]+\}/g, "").match(/[A-Za-z]/g) ?? []).length;
-    return { re: new RegExp(`^${source}$`), ko, names, loose: literalLetters <= LOOSE_LITERAL_LIMIT };
+    return { re: new RegExp(`^${source}$`), ko, names, loose: literalLetters <= LOOSE_LITERAL_LIMIT, connector: isConnectorPattern(en) };
   });
 
 export function currentLanguage(): Language {
@@ -151,15 +164,18 @@ export function t(
       if (!m) continue;
       if (pattern.loose) {
         // A short fragment only takes short fills; see LOOSE_LITERAL_LIMIT.
-        let words = 0;
-        let chars = 0;
-        for (let i = 1; i < m.length; i += 1) {
+        if (source.length > LOOSE_SOURCE_CHARS) continue;
+        let shortFill = true;
+        for (let i = 1; i < m.length && shortFill; i += 1) {
           const piece = (m[i] as string).trim();
           if (piece === "") continue;
-          chars += piece.length;
-          words += piece.split(/\s+/).length;
+          // A clause, not a fill: sentence punctuation inside a capture means the fragment swallowed a sentence.
+          if (/[.!?;]/.test(piece)) shortFill = false;
+          else if (piece.length > LOOSE_CAPTURE_CHARS) shortFill = false;
+          else if (piece.split(/\s+/).length > (pattern.connector ? 1 : LOOSE_CAPTURE_WORDS)) shortFill = false;
+          else if (pattern.connector && /\s/.test(piece) && DICT[piece] === undefined && NORMALIZED[piece] === undefined) shortFill = false;
         }
-        if (words > pattern.names.length * LOOSE_CAPTURE_WORDS || chars > pattern.names.length * LOOSE_CAPTURE_CHARS) continue;
+        if (!shortFill) continue;
       }
       const values: Record<string, string> = {};
       pattern.names.forEach((name, i) => {
@@ -168,6 +184,14 @@ export function t(
         values[name] = t(m[i + 1] as string, undefined, language);
       });
       return fill(pattern.ko, values);
+    }
+  }
+  // A source the machine capitalized ("Stage 1 of 3", "Passed") still finds its lower-case dictionary entry.
+  if (params === undefined && source.length > 1 && source[0] === source[0]?.toUpperCase() && source[1] === source[1]?.toLowerCase()) {
+    const lower = `${source[0]?.toLowerCase() ?? ""}${source.slice(1)}`;
+    if (lower !== source) {
+      const translated = t(lower, params, language);
+      if (translated !== lower) return translated;
     }
   }
   return fill(source, params);
